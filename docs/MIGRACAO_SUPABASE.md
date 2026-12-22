@@ -1,0 +1,111 @@
+# RPG Shelf: migração para Supabase e Vercel
+
+Projeto de estudo. O objetivo é aprender Supabase, RLS e deploy na Vercel, não só terminar a migração.
+
+## Arquitetura
+
+- Antes: React (Vite) → Express → MySQL
+- Depois: React (Vite) → Supabase (Auth, API de dados, Postgres com RLS), publicado na Vercel
+
+O Express sai porque só fazia CRUD. Quem passa a proteger os dados é o Postgres: o navegador fala direto com a API do Supabase, então toda regra de segurança precisa estar no banco. Validação no React serve só para a experiência de uso.
+
+O Vite fica. Trocar para Next.js agora misturaria duas migrações.
+
+## Regras para o Claude Code
+
+- Trabalhar uma fase por vez, na branch `supabase`, e parar ao fim de cada uma.
+- Antes de escrever código, explicar o conceito novo em poucas linhas.
+- Nas políticas de RLS e nos testes de ataque, eu escrevo primeiro e você revisa.
+- Nunca usar a chave `secret`/`service_role` no `frontend/`. Nunca commitar `.env`.
+- Toda mudança de banco vira migration em `supabase/migrations/`, nada direto no painel.
+- Não rodar comandos contra o projeto remoto sem me perguntar.
+- Conventional Commits, commits atômicos.
+
+## O que mudar em relação ao código atual
+
+| Hoje | Onde | Depois |
+|---|---|---|
+| Qualquer pessoa lê, edita e apaga qualquer livro | `routes/books.ts` sem autenticação | Login obrigatório e RLS por dono |
+| CORS aberto para qualquer origem | `server.ts`, `cors()` | O Express deixa de existir |
+| PUT aceita título, sistema e edição vazios | `booksController.update` | `check` no banco |
+| Duplicado é único no sistema inteiro | índice `unique_book` | Único por usuário |
+| Duas requisições simultâneas podem passar por `findDuplicate` e gerar erro 500 | `booksController.create` | Tratar o erro `23505` do Postgres |
+| URL da API fixa no código | `services/api.ts` | Variáveis `VITE_*` |
+
+## Fase 1: banco local
+
+Conceitos: migrations, GRANT, RLS, `USING` e `WITH CHECK`.
+
+- [ ] `git checkout -b supabase`
+- [ ] Na raiz: `npx supabase init` (cria `supabase/config.jsonc`) e `npx supabase start` (precisa do Docker rodando)
+- [ ] `npx supabase migration new create_books` e colar o conteúdo de `create_books.sql`
+- [ ] `npx supabase db reset` (apaga e recria o banco local; na CLI 3.x o alvo local já é o padrão e `--local` sai na v4)
+- [ ] Abrir o Studio local (endereço em `npx supabase status`) e conferir a tabela e as 4 políticas
+
+Pronto quando eu souber responder:
+1. Qual a diferença entre GRANT e RLS?
+2. Por que o UPDATE precisa de `USING` e de `WITH CHECK`?
+3. O que acontece se eu ligar o RLS e não criar nenhuma política?
+
+## Fase 2: login
+
+Conceitos: Supabase Auth, sessão, JWT, `auth.uid()`.
+
+- [ ] Instalar `@supabase/supabase-js` em `frontend/`
+- [ ] Criar `src/services/supabase.ts` com `VITE_SUPABASE_URL` e `VITE_SUPABASE_PUBLISHABLE_KEY`
+- [ ] Criar `frontend/.env.example` sem valores reais
+- [ ] Telas de cadastro e login, botão de sair no `Header`
+- [ ] Rotas `/books*` só para quem tem sessão (isso é conforto de uso, não segurança)
+
+## Fase 3: trocar a API
+
+Conceitos: supabase-js, tratamento de erro, tipos gerados.
+
+- [ ] Reescrever `services/api.ts` com supabase-js, mantendo os nomes das funções
+- [ ] Gerar os tipos do banco com `npx supabase gen types`
+- [ ] Tratar `23505` (duplicado) em `BookForm.tsx`, no lugar do status 409
+- [ ] Update e delete: usar `.select()` para saber se alguma linha mudou. Quando o RLS bloqueia, o Supabase não devolve erro, devolve zero linhas
+- [ ] Não enviar `id`, `user_id` nem `created_at` pelo formulário
+- [ ] Remover o axios e a pasta `backend/`
+
+## Fase 4: atacar o próprio app
+
+Conceitos: IDOR, teste de autorização. É a parte mais próxima do trabalho da vaga.
+
+Com os usuários A e B, usando o token de B direto na API (Insomnia ou curl), sem passar pela tela:
+
+| Tentativa | Esperado |
+|---|---|
+| B lê um livro de A pelo id | zero linhas |
+| B edita ou apaga um livro de A | zero linhas afetadas |
+| B cria um livro com `user_id` de A | erro `42501` |
+| B troca o `user_id` de um livro seu para A | erro `42501` |
+| Sem login, listar livros | erro `42501` |
+| A cadastra título só com espaços | erro `23514` |
+
+- [ ] Fazer os ataques à mão
+- [ ] Trocar uma política por `using (true)`, repetir, ver o vazamento e desfazer
+- [ ] Transformar os ataques em testes automáticos com `npx supabase test db`
+
+## Fase 5: publicar
+
+Conceitos: ambientes, segredos, deploy de preview.
+
+- [ ] Criar o projeto no Supabase, ligar com `npx supabase link` e enviar as migrations com `db push` (conferir as opções da versão instalada com `--help`)
+- [ ] Importar o repositório na Vercel com Root Directory `frontend`
+- [ ] Criar `frontend/vercel.json` para as rotas do React Router não darem 404 ao recarregar:
+
+```json
+{ "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }] }
+```
+
+- [ ] Cadastrar as variáveis `VITE_*` na Vercel
+- [ ] Ajustar Site URL e Redirect URLs no Auth do Supabase
+- [ ] Rodar `npm audit` e atualizar as dependências
+- [ ] Rodar o Security Advisor e o checklist: https://supabase.com/docs/guides/security/production-checklist
+- [ ] Procurar chaves no bundle publicado e no histórico do Git
+- [ ] Atualizar o README
+
+## Fase 6 (opcional): Next.js
+
+Só se o protótipo da vaga usar Next.js. Conceitos: Server Components, Server Actions, sessão em cookies.
