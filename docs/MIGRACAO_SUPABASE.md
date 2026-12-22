@@ -78,10 +78,12 @@ Com os usuários A e B, usando o token de B direto na API (Insomnia ou curl), se
 |---|---|
 | B lê um livro de A pelo id | zero linhas |
 | B edita ou apaga um livro de A | zero linhas afetadas |
-| B cria um livro com `user_id` de A | erro `42501` |
-| B troca o `user_id` de um livro seu para A | erro `42501` |
+| B cria um livro com `user_id` de A | erro `42501` (*) |
+| B troca o `user_id` de um livro seu para A | erro `42501` (*) |
 | Sem login, listar livros | erro `42501` |
 | A cadastra título só com espaços | erro `23514` |
+
+(*) Desde a migration `harden_books`, `authenticated` só tem GRANT de insert e update nas colunas do formulário. Por isso esses dois testes são barrados pelo GRANT, antes de o RLS ser consultado: qualquer envio de `user_id` dá `42501`, até com o próprio id. O `with check` das políticas de insert e update continua lá como segunda camada. Para exercitá-lo, é preciso devolver o GRANT da coluna dentro de uma transação com rollback.
 
 - [ ] Fazer os ataques à mão
 - [ ] Trocar uma política por `using (true)`, repetir, ver o vazamento e desfazer
