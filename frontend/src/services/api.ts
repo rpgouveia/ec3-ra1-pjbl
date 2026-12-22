@@ -67,16 +67,17 @@ export async function createBook(values: BookFormValues): Promise<Book> {
     return data;
 }
 
-// TODO(Renato): implementar o updateBook. Contrato:
-// - enviar so toPayload(values): nada de id, user_id ou created_at
-// - filtrar pelo id e usar .select() para saber se alguma linha mudou
-// - error: lancar o proprio error (o BookForm trata 23505 e 23514)
-// - zero linhas (nao existe ou o RLS bloqueou): lancar new NotFoundError()
-// - devolver o Book atualizado
 export async function updateBook(id: number, values: BookFormValues): Promise<Book> {
-    void id;
-    void values;
-    throw new Error("updateBook ainda não implementado (TODO da Fase 3).");
+    const { data, error } = await supabase
+        .from("books")
+        .update(toPayload(values))
+        .eq("id", id)
+        .select()
+        .maybeSingle();
+
+    if (error) throw error;
+    if (!data) throw new NotFoundError();
+    return data;
 }
 
 export async function deleteBook(id: number): Promise<void> {
