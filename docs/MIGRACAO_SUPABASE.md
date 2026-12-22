@@ -103,6 +103,7 @@ Conceitos: ambientes, segredos, deploy de preview.
 
 - [ ] Cadastrar as variáveis `VITE_*` na Vercel
 - [ ] Ajustar Site URL e Redirect URLs no Auth do Supabase
+- [ ] Manter a confirmação de e-mail **ligada** no projeto remoto (Auth → Email → Confirm email). No local ela fica desligada para simplificar a Fase 2; a tela de cadastro já trata o caso sem sessão ("confira seu e-mail")
 - [ ] Rodar `npm audit` e atualizar as dependências
 - [ ] Rodar o Security Advisor e o checklist: https://supabase.com/docs/guides/security/production-checklist
 - [ ] Procurar chaves no bundle publicado e no histórico do Git
