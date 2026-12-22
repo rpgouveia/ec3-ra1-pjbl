@@ -2,14 +2,13 @@ import { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { toast } from "react-toastify";
 import { ClipLoader } from "react-spinners";
-import { getBookById, createBook, updateBook } from "../services/api";
-import type { Book } from "../types/book";
+import { getBookById, createBook, updateBook, hasErrorCode, NotFoundError } from "../services/api";
+import { BOOK_LIMITS, BOOK_STATUSES, isBookStatus, type Book, type BookFormValues } from "../types/book";
+import { parseBookId } from "../utils/bookId";
 import Spinner from "../components/Spinner";
 import "../styles/BookForm.css";
 
-const STATUS_OPTIONS = ["Quero", "Tenho", "Lendo", "Lido"];
-
-const emptyBook: Book = {
+const emptyValues: BookFormValues = {
     title: "",
     system: "",
     publisher: "",
@@ -19,39 +18,57 @@ const emptyBook: Book = {
     notes: "",
 };
 
+// O banco guarda null nos opcionais; o formulario trabalha com texto.
+const toFormValues = (book: Book): BookFormValues => ({
+    title: book.title,
+    system: book.system,
+    publisher: book.publisher ?? "",
+    author: book.author ?? "",
+    edition: book.edition,
+    status: isBookStatus(book.status) ? book.status : "Quero",
+    notes: book.notes ?? "",
+});
+
 export default function BookForm() {
     const { id } = useParams();
-    const isEditing = Boolean(id);
+    const isEditing = id !== undefined;
+    const bookId = isEditing ? parseBookId(id) : null;
 
-    const [book, setBook] = useState<Book>(emptyBook);
-    const [loading, setLoading] = useState(false);
+    const [values, setValues] = useState<BookFormValues>(emptyValues);
+    const [loading, setLoading] = useState(isEditing && bookId !== null);
+    // id invalido nem consulta o banco: cai direto em "Livro nao encontrado".
+    const [notFound, setNotFound] = useState(isEditing && bookId === null);
     const [submitting, setSubmitting] = useState(false);
     const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
     useEffect(() => {
-        if (isEditing) {
-            const fetchBook = async () => {
-                try {
-                    setLoading(true);
-                    const response = await getBookById(Number(id));
-                    setBook(response.data);
-                } catch {
-                    toast.error("Erro ao carregar livro.");
-                } finally {
-                    setLoading(false);
-                }
-            };
+        if (bookId === null) return;
+        const controller = new AbortController();
 
-            fetchBook();
-        }
-    }, [id, isEditing]);
+        const fetchBook = async () => {
+            try {
+                const data = await getBookById(bookId, controller.signal);
+                if (controller.signal.aborted) return;
+                if (data) setValues(toFormValues(data));
+                else setNotFound(true);
+            } catch {
+                if (controller.signal.aborted) return;
+                toast.error("Erro ao carregar livro.");
+            } finally {
+                if (!controller.signal.aborted) setLoading(false);
+            }
+        };
+
+        fetchBook();
+        return () => controller.abort();
+    }, [bookId]);
 
     const validate = (): boolean => {
         const errors: Record<string, string> = {};
 
-        if (!book.title.trim()) errors.title = "Título é obrigatório.";
-        if (!book.system.trim()) errors.system = "Sistema é obrigatório.";
-        if (!book.edition.trim()) errors.edition = "Edição é obrigatória.";
+        if (!values.title.trim()) errors.title = "Título é obrigatório.";
+        if (!values.system.trim()) errors.system = "Sistema é obrigatório.";
+        if (!values.edition.trim()) errors.edition = "Edição é obrigatória.";
 
         setFieldErrors(errors);
         return Object.keys(errors).length === 0;
@@ -61,7 +78,7 @@ export default function BookForm() {
         e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>
     ) => {
         const { name, value } = e.target;
-        setBook((prev) => ({ ...prev, [name]: value }));
+        setValues((prev) => ({ ...prev, [name]: value }));
         setFieldErrors((prev) => ({ ...prev, [name]: "" }));
     };
 
@@ -72,29 +89,32 @@ export default function BookForm() {
 
         try {
             setSubmitting(true);
-            if (isEditing) {
-                await updateBook(Number(id), book);
+            if (bookId !== null) {
+                await updateBook(bookId, values);
                 toast.success("Livro atualizado com sucesso!");
             } else {
-                await createBook(book);
+                await createBook(values);
                 toast.success("Livro cadastrado com sucesso!");
-                setBook(emptyBook);
+                setValues(emptyValues);
             }
         } catch (error: unknown) {
-            if (error instanceof Error && "response" in error) {
-                const axiosError = error as { response?: { status: number } };
-                if (axiosError.response?.status === 409) {
-                    toast.warning("Este livro já está cadastrado.");
-                    return;
-                }
+            if (hasErrorCode(error, "23505")) {
+                toast.warning("Este livro já está cadastrado.");
+            } else if (hasErrorCode(error, "23514")) {
+                toast.error("Verifique os campos: algum valor é inválido.");
+            } else if (error instanceof NotFoundError) {
+                toast.error("Livro não encontrado");
+            } else {
+                console.error(error);
+                toast.error("Erro ao salvar livro.");
             }
-            toast.error("Erro ao salvar livro.");
         } finally {
             setSubmitting(false);
         }
     };
 
     if (loading) return <main className="bookform"><Spinner message="Carregando livro..." /></main>;
+    if (notFound) return <main className="bookform"><p>Livro não encontrado.</p></main>;
 
     return (
         <main className="bookform" aria-label={isEditing ? "Editar livro" : "Cadastrar livro"}>
@@ -107,8 +127,9 @@ export default function BookForm() {
                         <input
                             id="title"
                             name="title"
-                            value={book.title}
+                            value={values.title}
                             onChange={handleChange}
+                            maxLength={BOOK_LIMITS.title}
                             placeholder="Ex: Player's Handbook"
                             aria-required="true"
                             aria-invalid={!!fieldErrors.title}
@@ -122,8 +143,9 @@ export default function BookForm() {
                         <input
                             id="system"
                             name="system"
-                            value={book.system}
+                            value={values.system}
                             onChange={handleChange}
+                            maxLength={BOOK_LIMITS.system}
                             placeholder="Ex: D&D 5e"
                             aria-required="true"
                             aria-invalid={!!fieldErrors.system}
@@ -137,8 +159,9 @@ export default function BookForm() {
                         <input
                             id="publisher"
                             name="publisher"
-                            value={book.publisher}
+                            value={values.publisher}
                             onChange={handleChange}
+                            maxLength={BOOK_LIMITS.publisher}
                             placeholder="Ex: Wizards of the Coast"
                         />
                     </div>
@@ -148,8 +171,9 @@ export default function BookForm() {
                         <input
                             id="author"
                             name="author"
-                            value={book.author}
+                            value={values.author}
                             onChange={handleChange}
+                            maxLength={BOOK_LIMITS.author}
                             placeholder="Ex: Jeremy Crawford"
                         />
                     </div>
@@ -160,8 +184,9 @@ export default function BookForm() {
                             <input
                                 id="edition"
                                 name="edition"
-                                value={book.edition}
+                                value={values.edition}
                                 onChange={handleChange}
+                                maxLength={BOOK_LIMITS.edition}
                                 placeholder="Ex: 5ª Edição"
                                 aria-required="true"
                                 aria-invalid={!!fieldErrors.edition}
@@ -175,10 +200,10 @@ export default function BookForm() {
                             <select
                                 id="status"
                                 name="status"
-                                value={book.status}
+                                value={values.status}
                                 onChange={handleChange}
                             >
-                                {STATUS_OPTIONS.map((status) => (
+                                {BOOK_STATUSES.map((status) => (
                                     <option key={status} value={status}>
                                         {status}
                                     </option>
@@ -192,8 +217,9 @@ export default function BookForm() {
                         <textarea
                             id="notes"
                             name="notes"
-                            value={book.notes}
+                            value={values.notes}
                             onChange={handleChange}
+                            maxLength={BOOK_LIMITS.notes}
                             placeholder="Observações sobre o livro..."
                             rows={4}
                         />

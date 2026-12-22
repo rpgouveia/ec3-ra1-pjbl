@@ -1,41 +1,51 @@
 import { useEffect, useState } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
-import { getBookById, deleteBook } from "../services/api";
+import { getBookById, deleteBook, NotFoundError } from "../services/api";
 import type { Book } from "../types/book";
+import { parseBookId } from "../utils/bookId";
 import Spinner from "../components/Spinner";
 import "../styles/BookDetails.css";
 
 export default function BookDetails() {
     const { id } = useParams();
+    const bookId = parseBookId(id);
     const navigate = useNavigate();
 
     const [book, setBook] = useState<Book | null>(null);
-    const [loading, setLoading] = useState(true);
+    // id invalido nem consulta o banco: cai direto em "Livro nao encontrado".
+    const [loading, setLoading] = useState(bookId !== null);
     const [showConfirm, setShowConfirm] = useState(false);
 
     useEffect(() => {
+        if (bookId === null) return;
+        const controller = new AbortController();
+
         const fetchBook = async () => {
             try {
-                const response = await getBookById(Number(id));
-                setBook(response.data);
+                const data = await getBookById(bookId, controller.signal);
+                if (controller.signal.aborted) return;
+                setBook(data);
             } catch {
+                if (controller.signal.aborted) return;
                 toast.error("Erro ao carregar livro.");
             } finally {
-                setLoading(false);
+                if (!controller.signal.aborted) setLoading(false);
             }
         };
 
         fetchBook();
-    }, [id]);
+        return () => controller.abort();
+    }, [bookId]);
 
     const handleDelete = async () => {
+        if (bookId === null) return;
         try {
-            await deleteBook(Number(id));
+            await deleteBook(bookId);
             toast.success("Livro excluído com sucesso!");
             navigate("/books");
-        } catch {
-            toast.error("Erro ao excluir livro.");
+        } catch (error: unknown) {
+            toast.error(error instanceof NotFoundError ? "Livro não encontrado" : "Erro ao excluir livro.");
             setShowConfirm(false);
         }
     };
