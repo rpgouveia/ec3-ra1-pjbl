@@ -145,7 +145,7 @@ Os e-mails de confirmação de cadastro e de recuperação de senha foram traduz
 - [x] Revisar o checklist de produção do Supabase (seção 8)
 - [x] E-mails traduzidos no remoto: decidido manter só no local por enquanto (seção 7)
 - [x] Ativar o SSL Enforcement do banco (seção 8)
-- [ ] Autenticação em dois fatores nas contas (seção 8)
+- [x] Autenticação em dois fatores no GitHub e na Vercel (seção 8)
 
 ## 7. Melhorias depois da publicação
 
@@ -205,7 +205,7 @@ Revisão do checklist em https://supabase.com/docs/guides/security/production-ch
 | RLS em tabelas replicadas (Realtime) | não se aplica | O app não usa Realtime |
 | SSL Enforcement | ✅ | Ligado no painel. Conferido pela CLI (`ssl-enforcement get --experimental`: `database: true`, aplicado). Depois disso, `db push --remote --dry-run` e os 24 testes pgTAP no remoto, que usam a conexão direta, continuaram funcionando. O app usa a API por HTTPS e não é afetado |
 | Network Restrictions | avaliado, não aplicado | Limitaria as conexões diretas ao banco a IPs conhecidos. Com IP residencial dinâmico, bloquearia a CLI com frequência. A API do app não é afetada |
-| MFA na conta do Supabase (ou 2FA no GitHub, se o login for por ele) | ⏳ você | Protege o painel, onde ficam a chave `secret` e a senha do banco |
+| MFA na conta do Supabase (ou 2FA no GitHub, se o login for por ele) | ✅ GitHub e Vercel | 2FA ativado no GitHub e na Vercel. Se o login no Supabase é pelo GitHub, o 2FA do GitHub protege o painel, como o checklist recomenda; se for por e-mail e senha, falta ativar o MFA na conta do Supabase. A Vercel não está no checklist, mas guarda as variáveis e publica o site |
 | MFA obrigatório na organização | não disponível | Só nos planos Pro, Team e Enterprise |
 | Mais de um Owner na organização | não se aplica | Projeto pessoal |
 | Confirmação de e-mail | ✅ | Ligada no remoto |
