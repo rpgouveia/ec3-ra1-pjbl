@@ -139,11 +139,11 @@ Conceitos: ambientes, segredos, deploy de preview.
 ```
 
 - [x] Cadastrar as variáveis `VITE_*` na Vercel
-- [ ] Ajustar Site URL e Redirect URLs no Auth do Supabase
+- [x] Ajustar Site URL e Redirect URLs no Auth do Supabase
 - [x] Manter a confirmação de e-mail **ligada** no projeto remoto (Auth → Email → Confirm email). No local ela fica desligada para simplificar a Fase 2; a tela de cadastro já trata o caso sem sessão ("confira seu e-mail")
 - [x] Rodar `npm audit` e atualizar as dependências (0 vulnerabilidades na raiz e no frontend)
 - [ ] Rodar o Security Advisor e o checklist: https://supabase.com/docs/guides/security/production-checklist
-  - Advisor rodado: um achado (`rls_auto_enable` executável sem login), corrigido pela migration `restrict_rls_auto_enable`. Falta rodar de novo e revisar o checklist
+  - Advisor rodado: um achado (`rls_auto_enable` executável sem login), corrigido pela migration `restrict_rls_auto_enable` e rodado de novo. Falta revisar o checklist de produção
 - [x] Procurar chaves no bundle publicado e no histórico do Git (nenhuma chave secreta no bundle; no histórico, só valores de exemplo)
 - [x] Atualizar o README (URL publicada e instruções de publicação)
 
