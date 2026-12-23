@@ -131,20 +131,23 @@ Conceitos: ambientes, segredos, deploy de preview.
 
 - [x] Criar o projeto no Supabase, ligar com `npx supabase link` e enviar as migrations com `db push` (conferir as opções da versão instalada com `--help`)
   - Na CLI 3.x, o alvo padrão é o banco local: o envio é `npx supabase db push --remote` (antes, `--dry-run` para ver a lista). As 6 migrations subiram, e os 24 testes pgTAP passaram no remoto (`npm run db:test:remote`); detalhes em [ATAQUES_FASE4.md](ATAQUES_FASE4.md)
-- [ ] Importar o repositório na Vercel com Root Directory `frontend`
-- [ ] Criar `frontend/vercel.json` para as rotas do React Router não darem 404 ao recarregar:
+- [x] Importar o repositório na Vercel com Root Directory `frontend` (publicado em https://rpg-shelf.vercel.app)
+- [x] Criar `frontend/vercel.json` para as rotas do React Router não darem 404 ao recarregar:
 
 ```json
 { "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }] }
 ```
 
-- [ ] Cadastrar as variáveis `VITE_*` na Vercel
+- [x] Cadastrar as variáveis `VITE_*` na Vercel
 - [ ] Ajustar Site URL e Redirect URLs no Auth do Supabase
-- [ ] Manter a confirmação de e-mail **ligada** no projeto remoto (Auth → Email → Confirm email). No local ela fica desligada para simplificar a Fase 2; a tela de cadastro já trata o caso sem sessão ("confira seu e-mail")
-- [ ] Rodar `npm audit` e atualizar as dependências
+- [x] Manter a confirmação de e-mail **ligada** no projeto remoto (Auth → Email → Confirm email). No local ela fica desligada para simplificar a Fase 2; a tela de cadastro já trata o caso sem sessão ("confira seu e-mail")
+- [x] Rodar `npm audit` e atualizar as dependências (0 vulnerabilidades na raiz e no frontend)
 - [ ] Rodar o Security Advisor e o checklist: https://supabase.com/docs/guides/security/production-checklist
-- [ ] Procurar chaves no bundle publicado e no histórico do Git
-- [ ] Atualizar o README (a base para Supabase já foi feita ao fim da Fase 3; falta a URL publicada e as instruções de deploy)
+  - Advisor rodado: um achado (`rls_auto_enable` executável sem login), corrigido pela migration `restrict_rls_auto_enable`. Falta rodar de novo e revisar o checklist
+- [x] Procurar chaves no bundle publicado e no histórico do Git (nenhuma chave secreta no bundle; no histórico, só valores de exemplo)
+- [x] Atualizar o README (URL publicada e instruções de publicação)
+
+Registro completo da publicação, do Security Advisor e das pendências em [PUBLICACAO_FASE5.md](PUBLICACAO_FASE5.md).
 
 ## Fase 6 (opcional): Next.js
 
