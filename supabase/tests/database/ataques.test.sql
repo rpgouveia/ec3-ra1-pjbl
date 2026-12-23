@@ -3,7 +3,16 @@
 -- Ataques na camada da API (token adulterado, chave como Bearer) ficam em docs/ATAQUES_FASE4.md.
 
 begin;
+-- No remoto, a CLI conecta com um papel temporario (cli_login_postgres) que e membro de
+-- postgres, mas nao herda as permissoes dele. Assumir postgres explicitamente funciona
+-- nos dois ambientes; por isso o arquivo usa "set local role postgres", e nao "reset role".
+set local role postgres;
 create extension if not exists pgtap with schema extensions;
+-- No remoto, o pgTAP pode estar num schema fora do search_path do papel que a CLI usa.
+-- Poe o schema onde ele estiver no search_path, so nesta transacao.
+select set_config('search_path',
+  (select quote_ident(n.nspname) from pg_extension e join pg_namespace n on n.oid = e.extnamespace
+    where e.extname = 'pgtap') || ', public', true);
 select plan(24);
 
 -- ===== Dados de teste, inseridos como postgres (ignora GRANT e RLS) =====
@@ -77,7 +86,7 @@ select throws_ok($$ insert into public.books (title, system, edition) values (' 
   '23514', null, '6: titulo so com espacos e recusado');
 
 -- ===== Visitante sem login =====
-reset role;
+set local role postgres;
 set local role anon;
 select throws_ok($$ select id from public.books $$,
   '42501', null, '5: sem login nao lista livros');
@@ -87,7 +96,7 @@ select throws_ok($$ select id from public.authors $$,
   '42501', null, 'E1: sem login nao lista autores');
 
 -- ===== Os dados de A continuam intactos (conferido como postgres, sem RLS) =====
-reset role;
+set local role postgres;
 select is((select title from public.books where id = 1001), 'Numenera',
   'final: titulo do livro de A intacto');
 select is((select count(*) from public.book_authors where book_id = 1001), 1::bigint,
