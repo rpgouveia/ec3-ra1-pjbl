@@ -143,8 +143,9 @@ Os e-mails de confirmação de cadastro e de recuperação de senha foram traduz
 - [x] Rodar o Security Advisor de novo (seção 4)
 - [x] Teste de ponta a ponta no site: cadastro com e-mail real, confirmação pelo link, cadastrar, editar e excluir um livro com autores
 - [x] Revisar o checklist de produção do Supabase (seção 8)
-- [ ] Colar os e-mails traduzidos no painel remoto (seção 7)
-- [ ] Ativar o MFA na conta do Supabase e no GitHub, e o SSL Enforcement do banco (seção 8)
+- [x] E-mails traduzidos no remoto: decidido manter só no local por enquanto (seção 7)
+- [x] Ativar o SSL Enforcement do banco (seção 8)
+- [ ] Autenticação em dois fatores nas contas (seção 8)
 
 ## 7. Melhorias depois da publicação
 
@@ -158,7 +159,7 @@ Os e-mails padrão do Supabase chegavam em inglês. Agora há dois modelos em `s
 | Recuperação de senha | "Redefinir sua senha no RPG Shelf" | `supabase/templates/recovery.html` |
 
 - **Local:** ligados no `supabase/config.jsonc` (`auth.email.template`). Testado no Mailpit: o e-mail de recuperação chegou em português, com o link de verificação.
-- **Remoto (pendente):** o `config.jsonc` não vai para o projeto remoto. O assunto e o HTML de cada arquivo devem ser colados em Authentication → Email Templates ("Confirm signup" e "Reset Password").
+- **Remoto:** decidido não aplicar por enquanto, e os e-mails do projeto remoto continuam em inglês. Para aplicar depois, colar o assunto e o HTML de cada arquivo em Authentication → Emails → Templates ("Confirm signup" e "Reset Password"), sem alterar o `{{ .ConfirmationURL }}`.
 
 ### Headers de segurança
 
@@ -202,7 +203,7 @@ Revisão do checklist em https://supabase.com/docs/guides/security/production-ch
 |---|---|---|
 | RLS em todas as tabelas | ✅ | `books`, `authors` e `book_authors`, com políticas por dono; 24 testes de autorização e Security Advisor sem avisos |
 | RLS em tabelas replicadas (Realtime) | não se aplica | O app não usa Realtime |
-| SSL Enforcement | ⏳ você | Ativar em Database → Settings → SSL Configuration. O app usa a API por HTTPS; isso protege conexões diretas ao banco, como as da CLI |
+| SSL Enforcement | ✅ | Ligado no painel. Conferido pela CLI (`ssl-enforcement get --experimental`: `database: true`, aplicado). Depois disso, `db push --remote --dry-run` e os 24 testes pgTAP no remoto, que usam a conexão direta, continuaram funcionando. O app usa a API por HTTPS e não é afetado |
 | Network Restrictions | avaliado, não aplicado | Limitaria as conexões diretas ao banco a IPs conhecidos. Com IP residencial dinâmico, bloquearia a CLI com frequência. A API do app não é afetada |
 | MFA na conta do Supabase (ou 2FA no GitHub, se o login for por ele) | ⏳ você | Protege o painel, onde ficam a chave `secret` e a senha do banco |
 | MFA obrigatório na organização | não disponível | Só nos planos Pro, Team e Enterprise |
