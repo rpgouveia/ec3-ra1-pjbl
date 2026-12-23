@@ -39,7 +39,7 @@ A migração da versão original (Express + MySQL) está documentada em [docs/MI
 - TypeScript 5.9.3
 - Vite 8.4.5
 - supabase-js 2.121.0
-- Supabase CLI 3.8.0 (via `npx`), com Postgres 17 local em Docker
+- Supabase CLI 3.8.0 (versão fixa no `package.json` da raiz), com Postgres 17 local em Docker
 - React Toastify 11.0.5, React Spinners 0.17.0, Normalize.css 8.0.1
 
 ## Estrutura do Projeto
@@ -69,9 +69,12 @@ EC3-RA1-PJBL/
 │       ├── styles/
 │       ├── types/              # database.types.ts (gerado), book.ts, spinner.ts
 │       └── utils/              # authors.ts, bookId.ts, redirect.ts
+├── scripts/
+│   └── supabase-start.sh       # sobe a stack com as portas presas a 127.0.0.1
 ├── supabase/
 │   ├── config.jsonc            # configuração da stack local
 │   └── migrations/             # todo o schema, GRANTs e políticas
+├── package.json                # scripts do Supabase e CLI em versão fixa
 └── README.md
 ```
 
@@ -80,7 +83,7 @@ EC3-RA1-PJBL/
 - Node.js v24.12.0 e npm
 - Docker em execução (a stack local do Supabase roda em containers)
 
-A Supabase CLI não precisa ser instalada: os comandos usam `npx`.
+A Supabase CLI é instalada pelo `npm install` na raiz, na versão fixa 3.8.0.
 
 ## Como Rodar o Projeto
 
@@ -89,13 +92,25 @@ A Supabase CLI não precisa ser instalada: os comandos usam `npx`.
 Na raiz do projeto:
 
 ```bash
-npx supabase start      # sobe Postgres, Auth, API e Studio no Docker (a primeira vez demora)
-npx supabase db reset   # recria o banco local aplicando supabase/migrations/
+npm install          # instala a Supabase CLI na versão fixa
+npm run db:start     # sobe Postgres, Auth, API e Studio no Docker, com as portas em 127.0.0.1
+npm run db:reset     # recria o banco local aplicando supabase/migrations/
 ```
 
-O `npx supabase status` mostra os endereços e as chaves locais. O Studio fica em `http://127.0.0.1:54323`.
+O `npm run db:status` mostra os endereços e as chaves locais. O Studio fica em `http://127.0.0.1:54323`.
 
-> **Atenção:** por padrão, a stack local fica acessível por outros aparelhos da rede, e o Studio não pede login. Para restringi-la ao seu computador, crie uma vez a rede `local-network` e suba sempre com `npx supabase start --network-id local-network`. Rode `npx supabase stop` quando não estiver usando. Detalhes e verificação em [docs/SEGURANCA_LOCAL.md](docs/SEGURANCA_LOCAL.md).
+> **Atenção:** use sempre `npm run db:start`. Um `supabase start` direto publica as portas para toda a rede, e o Studio não pede login. O script prende as portas ao seu computador e confere isso antes de terminar. Rode `npm run db:stop` quando não estiver usando. Detalhes em [docs/SEGURANCA_LOCAL.md](docs/SEGURANCA_LOCAL.md).
+
+### Scripts da raiz
+
+| Script | O que faz |
+|---|---|
+| `npm run db:start` | Sobe a stack com as portas presas a `127.0.0.1` (cria a rede `local-network` se faltar) |
+| `npm run db:stop` | Para a stack, mantendo os dados no volume do Docker |
+| `npm run db:status` | Mostra endereços e chaves locais |
+| `npm run db:reset` | Apaga o banco local e aplica todas as migrations do zero |
+| `npm run db:migrate` | Aplica só as migrations pendentes, sem apagar dados |
+| `npm run db:new -- <nome>` | Cria uma migration vazia em `supabase/migrations/` |
 
 ### 2. Frontend
 
@@ -105,7 +120,7 @@ npm install
 cp .env.example .env.local
 ```
 
-Preencha o `.env.local` com os valores do `npx supabase status`:
+Preencha o `.env.local` com os valores do `npm run db:status` (na raiz):
 
 ```
 VITE_SUPABASE_URL=http://127.0.0.1:54321
@@ -129,7 +144,7 @@ O frontend estará disponível em `http://localhost:5173`. Crie uma conta em "Cr
 | `npm run dev` | Servidor de desenvolvimento |
 | `npm run build` | Checagem de tipos e build de produção |
 | `npm run lint` | ESLint |
-| `npm run gen:types` | Regera `src/types/database.types.ts` a partir do banco local (rodar após cada migration) |
+| `npm run gen:types` | Regera `src/types/database.types.ts` a partir do banco local, com a CLI da raiz (rodar após cada migration) |
 
 ## Banco de Dados
 

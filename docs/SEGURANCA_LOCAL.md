@@ -56,11 +56,23 @@ Mesmo a opção se chamando `host_binding_ipv4`, as portas também deixaram de e
 
 **Atenção:**
 
-- **Um `start` sem a flag volta a expor tudo.** Testado: depois de um `stop`, um `start` sem `--network-id` publicou de novo em `0.0.0.0` e `[::]`, com a porta aberta pelo IP da rede. A proteção depende de lembrar da flag, por isso o ideal é um script (ver abaixo).
+- **Um `start` sem a flag volta a expor tudo.** Testado: depois de um `stop`, um `start` sem `--network-id` publicou de novo em `0.0.0.0` e `[::]`, com a porta aberta pelo IP da rede. Por isso o projeto usa um script (ver abaixo), e não o comando direto.
 - **O `db reset` mantém a rede.** Testado: um `db reset` sem a flag recriou o banco e os containers continuaram na `local-network`, com as portas em `127.0.0.1`.
 - **Como verificar a qualquer momento:** `ss -ltn | grep 5432` deve mostrar só `127.0.0.1:543xx`. O teste mais forte é tentar conectar pelo IP da máquina na rede, ou de outro aparelho.
 
-**Próximo passo sugerido:** um script no repositório que sempre passe a flag (e fixe a versão da CLI), para o jeito seguro virar o jeito padrão.
+**No projeto: `npm run db:start`.** O script [`scripts/supabase-start.sh`](../scripts/supabase-start.sh) transforma o jeito seguro no jeito padrão:
+
+1. Cria a rede `local-network` se ela não existir, e **recusa continuar** se ela existir sem a opção de loopback
+2. Sobe a stack com `--network-id local-network`, usando a CLI em versão fixa
+3. Confere as portas do projeto: se alguma ficar em `0.0.0.0` ou `[::]`, **para a stack** e avisa
+
+| Cenário testado | Resultado |
+|---|---|
+| Rede ausente | Criou a rede e subiu com as portas em `127.0.0.1` |
+| Rede existente e correta | Reaproveitou a rede e subiu protegido |
+| Rede comum com o mesmo nome, criada à mão | Recusou (código de saída 1), sem subir nenhum container |
+
+A conferência do passo 3 não chegou a disparar nos testes, porque a rede já garante o loopback. Ela existe para um caso imprevisto.
 
 **Alternativa (não testada):** `"ip": "127.0.0.1"` em `/etc/docker/daemon.json`, com restart do Docker, muda o padrão de **todos** os projetos Docker da máquina e exige `sudo`. A rede dedicada resolve o mesmo problema só para este projeto.
 
@@ -84,7 +96,8 @@ Regras:
 
 O `npx supabase` sem versão usa a CLI mais recente disponível, e as execuções podem escolher imagens Docker diferentes. Nesta migração, a CLI passou de 3.7.0 para 3.8.0 sozinha, e um `db reset` baixou imagens novas e deixou a stack com versões misturadas até um `stop` seguido de `start`.
 
-- [ ] Fixar a versão nos comandos (`npx supabase@3.8.0 ...`, como no script `gen:types`) ou instalar a CLI como devDependency. Assim, uma mudança de versão vira uma decisão com commit.
+- [x] A CLI está fixada em `3.8.0` como devDependency no `package.json` da raiz, sem `^` e com `package-lock.json`. Os scripts `npm run db:*` e o `gen:types` do frontend usam essa versão. Mudar de versão agora é uma decisão com commit.
+- [ ] Evitar `npx supabase ...` direto, que pode baixar outra versão. Usar os scripts `npm run db:*`.
 - [ ] No dia a dia, preferir `migration up` (aplica só o que falta e não mexe nos containers). O `db reset` fica para validar tudo do zero.
 
 ## 6. Outros projetos Supabase na mesma máquina
@@ -112,12 +125,12 @@ Num ambiente profissional, a medida correta não é "lembrar de rodar `stop`": u
 
 Sempre que subir a stack:
 
-- [ ] `npx supabase start --network-id local-network`
-- [ ] `ss -ltn | grep 5432` mostra só `127.0.0.1`
+- [ ] `npm run db:start` (nunca `supabase start` direto)
+- [ ] Opcional, para conferir à mão: `ss -ltn | grep 5432` mostra só `127.0.0.1`
 
 Antes de sair de casa com o notebook:
 
-- [ ] `npx supabase stop`
+- [ ] `npm run db:stop`
 - [ ] `docker ps` sem containers `supabase_*`
 
 Antes de cada push:
