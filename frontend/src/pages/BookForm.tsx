@@ -31,11 +31,6 @@ const toFormValues = (book: BookWithAuthors): BookFormValues => ({
     notes: book.notes ?? "",
 });
 
-// Junta nomes novos as sugestoes, sem repetir (sem diferenciar maiusculas).
-const mergeSuggestions = (current: string[], added: string[]) =>
-    [...current, ...added.filter((name) => !current.some((c) => c.toLowerCase() === name.toLowerCase()))]
-        .sort((a, b) => a.localeCompare(b, "pt-BR"));
-
 export default function BookForm() {
     const { id } = useParams();
     const isEditing = id !== undefined;
@@ -64,6 +59,15 @@ export default function BookForm() {
 
         return () => controller.abort();
     }, []);
+
+    // Depois de salvar, o banco e a fonte da verdade (autores novos e grafias corrigidas).
+    // Nao e aguardada e tem o proprio catch: uma falha aqui nao cai no "Erro ao salvar livro",
+    // o livro continua salvo e so as sugestoes ficam desatualizadas.
+    const refreshSuggestions = () => {
+        getAuthors()
+            .then(setSuggestions)
+            .catch((error: unknown) => console.error(error));
+    };
 
     useEffect(() => {
         if (bookId === null) return;
@@ -126,7 +130,7 @@ export default function BookForm() {
                 setValues(emptyValues);
             }
             setAuthorDraft("");
-            setSuggestions((current) => mergeSuggestions(current, payload.authors));
+            refreshSuggestions();
         } catch (error: unknown) {
             if (hasErrorCode(error, "23505")) {
                 toast.warning("Este livro já está cadastrado.");
