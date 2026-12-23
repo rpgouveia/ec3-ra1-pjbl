@@ -114,7 +114,7 @@ Com os usuários A e B, usando o token de B direto na API (Insomnia ou curl), se
 | B liga um livro de A a um autor seu | erro (`23503` ou `42501`, como acima) |
 | B apaga uma ligação de A | zero linhas afetadas |
 | B renomeia um autor de A | zero linhas |
-| B chama `save_book` com o id de um livro de A | erro `P0002` |
+| B chama `save_book` com o id de um livro de A | erro `PT404` (HTTP 404) |
 | Sem login, chamar `save_book` | erro `42501` |
 
 (*) Desde a migration `harden_books`, `authenticated` só tem GRANT de insert e update nas colunas do formulário. Por isso esses dois testes são barrados pelo GRANT, antes de o RLS ser consultado: qualquer envio de `user_id` dá `42501`, até com o próprio id. O `with check` das políticas de insert e update continua lá como segunda camada. Para exercitá-lo, é preciso devolver o GRANT da coluna dentro de uma transação com rollback.
