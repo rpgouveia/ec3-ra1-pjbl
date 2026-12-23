@@ -91,15 +91,48 @@ Revogar o `EXECUTE` não desliga o recurso: a permissão sobre a função de um 
 | Opção | Configuração | Motivo |
 |---|---|---|
 | Confirm email | ligado | A tela de cadastro mostra "Confira seu e-mail" quando o cadastro não devolve sessão |
-| Minimum password length | 8 | Igual ao local e à tela de cadastro |
+| Minimum password length | 10 | Igual ao local e à tela de cadastro (era 8; ver "Senhas mais fortes" abaixo) |
 | Secure email change | ligado | Trocar de e-mail exige confirmar no antigo e no novo |
 | Secure password change | ligado | Trocar a senha exige login recente |
 | Require current password when updating | ligado | Um token roubado não basta para trocar a senha e trancar o dono fora |
 | Enable magic links and email OTP | desligado | O app não usa; ligado, permitiria pedir links de login para qualquer e-mail e criar contas sem senha |
-| Password requirements | sem regras de composição | O tamanho mínimo pesa mais, e a tela de cadastro não explica regras de composição |
+| Password requirements | letras e números | Barra senhas como `12345678` e `abcdefghij` (ver abaixo) |
 | Prevent use of leaked passwords | indisponível | Só no plano Pro |
 
-Se um fluxo de "esqueci minha senha" for criado no futuro, ele deve ser testado com "Secure password change" e "Require current password" ligados, porque as duas opções mudam as regras da troca de senha.
+### Senhas mais fortes
+
+Com o mínimo de 8 e sem regras de composição, o cadastro aceitava `12345678`. A regra passou a ser **mínimo de 10 caracteres, com letras e números** (`letters_digits`).
+
+- O bloqueio de senhas vazadas (HaveIBeenPwned) seria a proteção mais eficaz contra senhas comuns, mas é só do plano Pro. No Free, tamanho e composição são as alavancas disponíveis no servidor.
+- A regra vale no **servidor**: no local, pelo `supabase/config.jsonc`; no remoto, pelo painel (Authentication → Email). A tela repete a mesma regra em `frontend/src/utils/password.ts`, só para explicar o que falta.
+- Para o servidor, "letra" é só `a–z` e `A–Z`, sem acentos. A validação da tela usa a mesma definição, para não aceitar uma senha que o servidor recusaria.
+- Vale para cadastro e troca de senha. Contas existentes mantêm a senha atual até a próxima troca.
+
+**Testado no local** (cadastro direto pela API): `12345678`, `1234567890` e `abcdefghij` recusadas com `weak_password`, que informa os motivos (`length`, `characters`); `senha12345` aceita.
+
+### Esqueci minha senha
+
+Fluxo: `/forgot-password` pede o e-mail e chama `resetPasswordForEmail`, com retorno para `/reset-password`. O link do e-mail cria uma sessão de recuperação, e `/reset-password` grava a senha nova com `updateUser`.
+
+- A tela responde do mesmo jeito exista a conta ou não, para não revelar quais e-mails estão cadastrados.
+- O retorno precisa estar nas Redirect URLs: no remoto, `https://rpg-shelf.vercel.app/**` já cobre `/reset-password`; no local, o `config.jsonc` ganhou `http://localhost:5173/**` e `http://127.0.0.1:5173/**`.
+- O link usa o fluxo `implicit` (padrão do `supabase-js`), então funciona em qualquer navegador, não só no que pediu.
+- O local passou a espelhar o remoto em "Secure password change" e "Require current password" (`secure_password_change` e `require_current_password` no `config.jsonc`), para o teste valer para produção.
+
+**Testado no local**, lendo o e-mail no Mailpit:
+
+| Verificação | Resultado |
+|---|---|
+| Pedido de recuperação | e-mail enviado |
+| O link volta para `/reset-password` | sim, com `type=recovery` e token |
+| Troca de senha na sessão de recuperação, sem a senha atual | aceita: o link de recuperação é isento de "Require current password" |
+| Login depois da troca | senha antiga recusada (`invalid_credentials`), nova aceita |
+| O mesmo link usado de novo | recusado (`otp_expired`); a tela mostra "Link inválido ou expirado" |
+| E-mail inexistente | mesma resposta de um e-mail cadastrado |
+| `redirectTo` para um domínio não autorizado | ignorado: o link volta para o Site URL (sem redirecionamento aberto) |
+| Sessão comum, sem link, trocando a senha sem a atual | recusada (`current_password_required`): um token roubado não basta |
+
+O e-mail padrão do Supabase chega em inglês ("Reset your password"). O texto pode ser traduzido em Authentication → Email Templates.
 
 ## 6. Pendências
 

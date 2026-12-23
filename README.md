@@ -10,7 +10,8 @@ RPG Shelf é uma aplicação para gerenciar sua coleção de livros de RPG. Orga
 
 ### Funcionalidades
 
-- Cadastro de conta e login com e-mail e senha
+- Cadastro de conta e login com e-mail e senha (mínimo de 10 caracteres, com letras e números)
+- Recuperação de senha por e-mail ("Esqueci minha senha")
 - Estante individual por usuário, protegida no banco por Row Level Security
 - Listagem de livros com paginação, busca por título, filtro por status e ordenação
 - Cadastro, visualização, edição e exclusão (com confirmação) de livros
@@ -165,7 +166,7 @@ npx supabase db push --remote             # aplica as migrations pendentes
 npm run db:test:remote                    # testes de autorização no remoto
 ```
 
-- **Auth no projeto remoto:** confirmação de e-mail ligada, senha mínima de 8 caracteres, e Site URL e Redirect URLs com o endereço da Vercel.
+- **Auth no projeto remoto:** confirmação de e-mail ligada, senha mínima de 10 caracteres com letras e números (mesma regra do `supabase/config.jsonc`), e Site URL e Redirect URLs (`https://rpg-shelf.vercel.app/**`) com o endereço da Vercel. O `/**` cobre o retorno do link de recuperação de senha.
 
 Detalhes, verificações e o resultado do Security Advisor em [docs/PUBLICACAO_FASE5.md](docs/PUBLICACAO_FASE5.md).
 
