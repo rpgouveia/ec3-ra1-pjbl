@@ -12,6 +12,7 @@ import ResetPassword from "./pages/ResetPassword";
 import BookList from "./pages/BookList";
 import BookForm from "./pages/BookForm";
 import BookDetails from "./pages/BookDetails";
+import NotFound from "./pages/NotFound";
 
 function App() {
     return (
@@ -30,6 +31,7 @@ function App() {
                         <Route path="/books/:id" element={<BookDetails />} />
                         <Route path="/books/:id/edit" element={<BookForm />} />
                     </Route>
+                    <Route path="*" element={<NotFound />} />
                 </Routes>
                 <ToastContainer
                     position="bottom-right"
