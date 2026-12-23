@@ -2,18 +2,15 @@ import { useState } from "react";
 import { Link, Navigate, useLocation } from "react-router-dom";
 import { toast } from "react-toastify";
 import { ClipLoader } from "react-spinners";
+import { isAuthWeakPasswordError } from "@supabase/supabase-js";
 import { supabase } from "../services/supabase";
 import { useAuth } from "../hooks/useAuth";
 import { getRedirectPath } from "../utils/redirect";
+import { PASSWORD_HINT, PASSWORD_MIN_LENGTH, validatePassword, weakPasswordMessage } from "../utils/password";
 import Spinner from "../components/Spinner";
 import "../styles/Auth.css";
 
-// Igual ao "minimum_password_length" de supabase/config.jsonc.
-// A regra que vale e a do servidor; esta so evita uma ida a rede.
-const MIN_PASSWORD_LENGTH = 8;
-
 const SIGNUP_ERRORS: Record<string, string> = {
-    weak_password: `A senha precisa ter pelo menos ${MIN_PASSWORD_LENGTH} caracteres.`,
     user_already_exists: "Este e-mail já está cadastrado. Tente entrar.",
     email_exists: "Este e-mail já está cadastrado. Tente entrar.",
     email_address_invalid: "E-mail inválido.",
@@ -41,9 +38,8 @@ export default function SignUp() {
     const validate = (): boolean => {
         const errors: Record<string, string> = {};
         if (!email.trim()) errors.email = "E-mail é obrigatório.";
-        if (password.length < MIN_PASSWORD_LENGTH) {
-            errors.password = `A senha precisa ter pelo menos ${MIN_PASSWORD_LENGTH} caracteres.`;
-        }
+        const passwordError = validatePassword(password);
+        if (passwordError) errors.password = passwordError;
         if (confirmPassword !== password) errors.confirmPassword = "As senhas não conferem.";
         setFieldErrors(errors);
         return Object.keys(errors).length === 0;
@@ -63,7 +59,11 @@ export default function SignUp() {
             });
 
             if (error) {
-                toast.error((error.code && SIGNUP_ERRORS[error.code]) || "Não foi possível criar a conta.");
+                if (isAuthWeakPasswordError(error)) {
+                    toast.error(weakPasswordMessage(error.reasons));
+                } else {
+                    toast.error((error.code && SIGNUP_ERRORS[error.code]) || "Não foi possível criar a conta.");
+                }
                 return;
             }
 
@@ -114,14 +114,14 @@ export default function SignUp() {
                             id="password"
                             type="password"
                             autoComplete="new-password"
-                            minLength={MIN_PASSWORD_LENGTH}
+                            minLength={PASSWORD_MIN_LENGTH}
                             value={password}
                             onChange={(e) => { setPassword(e.target.value); clearError("password"); }}
                             aria-required="true"
                             aria-invalid={!!fieldErrors.password}
                             aria-describedby={fieldErrors.password ? "password-hint password-error" : "password-hint"}
                         />
-                        <span className="auth-hint" id="password-hint">Mínimo de {MIN_PASSWORD_LENGTH} caracteres.</span>
+                        <span className="auth-hint" id="password-hint">{PASSWORD_HINT}</span>
                         {fieldErrors.password && <span className="auth-error" id="password-error" role="alert">{fieldErrors.password}</span>}
                     </div>
 
