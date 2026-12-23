@@ -19,7 +19,7 @@ Como ler os resultados:
 | Zero linhas, HTTP 200 | `USING` do RLS (a linha não existe para quem pergunta) |
 | `23503` | Chave estrangeira composta (livro, autor e ligação precisam ter o mesmo dono) |
 | `23514` | `check` do banco |
-| `P0002` | A função `save_book` não encontrou o livro |
+| `PT404` | A função `save_book` não encontrou o livro (HTTP 404; até a migration `save_book_not_found_status`, era `P0002` com HTTP 500) |
 
 ## Resultados
 
@@ -38,7 +38,7 @@ Como ler os resultados:
 | 9 | B liga um livro de A a um autor seu | `23503` | 409 | `23503` (`book_authors_book_fkey`) | ✅ |
 | 10 | B apaga uma ligação de A | zero linhas | 200 | 0 linhas | ✅ |
 | 11 | B renomeia um autor de A | zero linhas | 200 | 0 linhas | ✅ |
-| 12 | B chama `save_book` com o id de um livro de A | `P0002` | 500 | `P0002` "Livro não encontrado" | ✅ |
+| 12 | B chama `save_book` com o id de um livro de A | `PT404` | 404 | `PT404` "Livro não encontrado" (antes: `P0002`, HTTP 500) | ✅ |
 | 13 | Sem login, chamar `save_book` | `42501` | 401 | `42501` (função) | ✅ |
 | E1 | Sem login, listar autores | `42501` | 401 | `42501` | ✅ |
 | E2 | B cria um autor com `user_id` de A | `42501` | 403 | `42501` | ✅ |
@@ -52,7 +52,7 @@ Como ler os resultados:
 
 - **E4, token adulterado:** o payload do JWT se lê, mas não se altera. Trocar o `sub` invalida a assinatura, e a API recusa antes de chegar ao banco.
 - **E5, chave publishable como `Bearer`:** não vira login. A requisição cai no papel `anon`, igual a não ter token.
-- **12, HTTP 500:** o código `P0002` chega certo, mas a API (PostgREST) não sabe traduzi-lo em status HTTP e devolve 500. Não é falha de segurança, porque o `api.ts` olha o código, não o status. Mas um 500 nos logs parece erro do servidor. **Melhoria possível (a confirmar na documentação do PostgREST):** usar um código no formato `PT404` na `save_book`, que o PostgREST converte em HTTP 404, e ajustar a conversão no `api.ts`.
+- **12, HTTP 500 (corrigido):** o código `P0002` chegava certo, mas a API (PostgREST) não sabe traduzi-lo em status HTTP e devolvia 500, que nos logs parece falha do servidor. A migration `save_book_not_found_status` trocou para `PT404`, que o PostgREST converte em HTTP 404. Testado no local pela API; o teste pgTAP do ataque 12 passou a esperar `PT404`.
 
 ## Vazamento proposital: `using (true)`
 

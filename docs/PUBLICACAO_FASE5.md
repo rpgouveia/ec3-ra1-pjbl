@@ -132,7 +132,9 @@ Fluxo: `/forgot-password` pede o e-mail e chama `resetPasswordForEmail`, com ret
 | `redirectTo` para um domínio não autorizado | ignorado: o link volta para o Site URL (sem redirecionamento aberto) |
 | Sessão comum, sem link, trocando a senha sem a atual | recusada (`current_password_required`): um token roubado não basta |
 
-O e-mail padrão do Supabase chega em inglês ("Reset your password"). O texto pode ser traduzido em Authentication → Email Templates.
+**Testado em produção** (https://rpg-shelf.vercel.app), com um e-mail real, depois de ajustar a regra de senha no painel remoto: a regra de 10 caracteres com letras e números aparece no cadastro, e o fluxo completo funciona (pedido do link, e-mail recebido, "Criar nova senha", login com a senha nova). O site publicado responde em `/forgot-password` e `/reset-password`, e o bundle continua sem nenhuma chave secreta.
+
+Os e-mails de confirmação de cadastro e de recuperação de senha foram traduzidos (seção 7).
 
 ## 6. Pendências
 
@@ -140,10 +142,84 @@ O e-mail padrão do Supabase chega em inglês ("Reset your password"). O texto p
 - [x] Opções de e-mail (seção 5)
 - [x] Rodar o Security Advisor de novo (seção 4)
 - [x] Teste de ponta a ponta no site: cadastro com e-mail real, confirmação pelo link, cadastrar, editar e excluir um livro com autores
-- [ ] Revisar o checklist de produção do Supabase: https://supabase.com/docs/guides/security/production-checklist
+- [x] Revisar o checklist de produção do Supabase (seção 8)
+- [ ] Colar os e-mails traduzidos no painel remoto (seção 7)
+- [ ] Ativar o MFA na conta do Supabase e no GitHub, e o SSL Enforcement do banco (seção 8)
 
-**Opcionais, para depois:**
+## 7. Melhorias depois da publicação
 
-- Headers de segurança no `vercel.json` (`Content-Security-Policy`, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`). A CSP precisa liberar o domínio do Supabase e deve ser testada antes de publicar.
-- Página "não encontrada" no React Router (hoje, uma rota inexistente carrega o app com a área de conteúdo vazia).
-- `P0002` da `save_book` chega à API como HTTP 500 (ver [ATAQUES_FASE4.md](ATAQUES_FASE4.md)).
+### E-mails em português
+
+Os e-mails padrão do Supabase chegavam em inglês. Agora há dois modelos em `supabase/templates/`:
+
+| Modelo | Assunto | Arquivo |
+|---|---|---|
+| Confirmação de cadastro | "Confirme seu e-mail no RPG Shelf" | `supabase/templates/confirmation.html` |
+| Recuperação de senha | "Redefinir sua senha no RPG Shelf" | `supabase/templates/recovery.html` |
+
+- **Local:** ligados no `supabase/config.jsonc` (`auth.email.template`). Testado no Mailpit: o e-mail de recuperação chegou em português, com o link de verificação.
+- **Remoto (pendente):** o `config.jsonc` não vai para o projeto remoto. O assunto e o HTML de cada arquivo devem ser colados em Authentication → Email Templates ("Confirm signup" e "Reset Password").
+
+### Headers de segurança
+
+O `frontend/vercel.json` passou a enviar, além do HSTS que a Vercel já mandava:
+
+| Header | Valor | Para quê |
+|---|---|---|
+| `Content-Security-Policy` | `script-src 'self'`, `connect-src` só para o projeto Supabase, `frame-ancestors 'none'`, entre outros | Se um XSS injetar um script externo ou tentar enviar o token da sessão para outro domínio, o navegador bloqueia |
+| `X-Frame-Options` | `DENY` | Impede que outro site carregue o app num `<iframe>` (clickjacking) |
+| `X-Content-Type-Options` | `nosniff` | O navegador não tenta adivinhar o tipo de um arquivo |
+| `Referrer-Policy` | `strict-origin-when-cross-origin` | Não envia o caminho completo da página a outros sites |
+| `Permissions-Policy` | câmera, microfone e localização desligados | O app não usa esses recursos |
+
+Decisões da CSP:
+
+- **`script-src 'self'`:** o build não tem script inline nem `eval`, então só scripts do próprio site são aceitos.
+- **`style-src` com `'unsafe-inline'`:** necessário para o `<style>` do fundo escuro no `index.html` e para os atributos `style` do `react-spinners`. Estilo injetado não executa código, então o risco é baixo.
+- **`connect-src` com o endereço exato do projeto**, e não `*.supabase.co`, para não permitir conexão com projetos de outras pessoas. Se o projeto Supabase mudar, o `vercel.json` precisa mudar junto.
+
+**Teste local:** o build foi servido com os mesmos headers (só o `connect-src` trocado pelo Supabase local) e percorrido no Chromium: página inicial, 404, cadastro, estante, cadastro de livro com autor pela `save_book` e detalhes com autores. Nenhuma violação de CSP nem erro de página.
+
+### Página "não encontrada"
+
+Uma rota inexistente carregava o app com a área de conteúdo vazia. Agora a rota `*` mostra "Página não encontrada", com um link para o início.
+
+### "Livro não encontrado" com HTTP 404
+
+A `save_book` sinalizava "livro não encontrado" com o código `P0002`, que o PostgREST não sabe traduzir e devolvia como HTTP 500. Nos logs, isso parecia falha do servidor.
+
+- A migration `save_book_not_found_status` troca o código para `PT404`. O PostgREST converte códigos no formato `PTxyz` no status HTTP `xyz`. O resto da função ficou idêntico (conferido com `diff`).
+- **Testado no local, pela API:** B editando o livro de A pela `save_book` recebe HTTP 404, com `code: "PT404"`.
+- O `api.ts` converte `PT404` em `NotFoundError` e continua aceitando `P0002`, para o frontend funcionar mesmo antes de a migration chegar ao remoto.
+- O teste pgTAP do ataque 12 passou a esperar `PT404`.
+- **Aplicada no remoto** com `db push --remote` (o `--dry-run` listou só esta migration). Os 24 testes pgTAP passaram no remoto, incluindo o ataque 12 com `PT404`, o que confirma a função nova em produção.
+
+## 8. Checklist de produção do Supabase
+
+Revisão do checklist em https://supabase.com/docs/guides/security/production-checklist e https://supabase.com/docs/guides/deployment/going-into-prod.
+
+| Item | Situação | Observação |
+|---|---|---|
+| RLS em todas as tabelas | ✅ | `books`, `authors` e `book_authors`, com políticas por dono; 24 testes de autorização e Security Advisor sem avisos |
+| RLS em tabelas replicadas (Realtime) | não se aplica | O app não usa Realtime |
+| SSL Enforcement | ⏳ você | Ativar em Database → Settings → SSL Configuration. O app usa a API por HTTPS; isso protege conexões diretas ao banco, como as da CLI |
+| Network Restrictions | avaliado, não aplicado | Limitaria as conexões diretas ao banco a IPs conhecidos. Com IP residencial dinâmico, bloquearia a CLI com frequência. A API do app não é afetada |
+| MFA na conta do Supabase (ou 2FA no GitHub, se o login for por ele) | ⏳ você | Protege o painel, onde ficam a chave `secret` e a senha do banco |
+| MFA obrigatório na organização | não disponível | Só nos planos Pro, Team e Enterprise |
+| Mais de um Owner na organização | não se aplica | Projeto pessoal |
+| Confirmação de e-mail | ✅ | Ligada no remoto |
+| Números de telefone de teste | não se aplica | Login por SMS desligado |
+| Expiração de OTP de até 1 hora | ✅ | Vale também para os links de confirmação e de recuperação. O Security Advisor, que tem um alerta para expiração longa, não mostrou avisos |
+| MFA para os usuários do app | não aplicado | Opcional; desnecessário para um app de estudo sem dado sensível |
+| SMTP próprio para os e-mails de Auth | não aplicado | O envio padrão é limitado (2 e-mails por hora no projeto) e sai de um domínio do Supabase. Para um app com usuários reais, seria o primeiro item a resolver |
+| Revisão de ameaças e OWASP Top 10 | ✅ parcial | Controle de acesso (RLS, ataques da Fase 4), autenticação (regras de senha, sem enumeração de contas, recuperação), configuração (Security Advisor, headers) e injeção (a API recebe valores, não SQL montado) |
+| Índices para as consultas | ✅ | Índices começando por `user_id`, que atendem as políticas de RLS |
+| Teste de carga | não se aplica | App de estudo |
+| PITR (acima de 4 GB) | não se aplica | Add-on pago; o banco é pequeno |
+| Pausa por inatividade (plano Free) | ciente | O projeto pausa depois de 7 dias sem uso e pode ser reativado pelo painel |
+| Backups no plano Free | ciente | Não podem ser baixados. Os dados dos usuários dependem do backup do Supabase |
+| Deploy automático pelo GitHub | decidido não usar | As migrations sobem pela CLI, com `--dry-run` e confirmação |
+| Branching para testar migrations | não disponível | Recomendado no plano Pro; aqui, o banco local cumpre esse papel |
+| Rate limits de Auth | ✅ padrão | Limites padrão do Supabase |
+| CAPTCHA no cadastro, login e recuperação | não aplicado | Camada extra contra bots; exige mudar o frontend |
+| Links de uso único e scanners de e-mail | ciente | Scanners corporativos podem abrir o link antes do usuário e invalidá-lo. Com SMTP próprio, desligar o rastreamento de links do provedor |

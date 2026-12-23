@@ -11,12 +11,13 @@ RPG Shelf é uma aplicação para gerenciar sua coleção de livros de RPG. Orga
 ### Funcionalidades
 
 - Cadastro de conta e login com e-mail e senha (mínimo de 10 caracteres, com letras e números)
-- Recuperação de senha por e-mail ("Esqueci minha senha")
+- Recuperação de senha por e-mail ("Esqueci minha senha"), com e-mails de confirmação e de recuperação em português
 - Estante individual por usuário, protegida no banco por Row Level Security
 - Listagem de livros com paginação, busca por título, filtro por status e ordenação
 - Cadastro, visualização, edição e exclusão (com confirmação) de livros
 - Vários autores por livro, em ordem, com sugestões dos autores já cadastrados
 - Validação contra livros duplicados, por usuário e sem diferenciar maiúsculas de minúsculas
+- Página "não encontrada" para endereços inexistentes
 - Design responsivo (mobile-first)
 - Acessibilidade: HTML semântico, atributos ARIA e contraste em conformidade com WCAG 2.0 AA
 
@@ -32,7 +33,7 @@ Não há servidor próprio. O navegador fala direto com a API do Supabase usando
 - **RLS** decide quais linhas cada usuário enxerga e altera: só as próprias, comparando `auth.uid()` com `user_id`.
 - **Constraints** (`check` e índice único) garantem a qualidade dos dados mesmo que o frontend seja contornado.
 
-A validação no React serve só para a experiência de uso.
+A validação no React serve só para a experiência de uso. No navegador, os headers de segurança enviados pela Vercel (`Content-Security-Policy`, `X-Frame-Options` e outros, em `frontend/vercel.json`) limitam de onde o site carrega scripts e para onde pode se conectar: só o próprio site e o projeto Supabase.
 
 A migração da versão original (Express + MySQL) está documentada em [docs/MIGRACAO_SUPABASE.md](docs/MIGRACAO_SUPABASE.md).
 
@@ -63,22 +64,25 @@ EC3-RA1-PJBL/
 │   └── ...                     # ERD, coleção do Insomnia e PDF da versão original
 ├── frontend/
 │   ├── .env.example
+│   ├── vercel.json             # rotas do React Router e headers de segurança
 │   └── src/
 │       ├── components/         # AuthorsInput, Header, ProtectedRoute, Spinner
 │       ├── contexts/           # AuthContext e AuthProvider (sessão)
 │       ├── hooks/              # useAuth
-│       ├── pages/              # Home, Login, SignUp, BookList, BookDetails, BookForm
+│       ├── pages/              # Home, Login, SignUp, ForgotPassword, ResetPassword,
+│       │                       # BookList, BookDetails, BookForm, NotFound
 │       ├── services/
 │       │   ├── api.ts          # acesso aos livros com supabase-js
 │       │   └── supabase.ts     # cliente Supabase
 │       ├── styles/
 │       ├── types/              # database.types.ts (gerado), book.ts, spinner.ts
-│       └── utils/              # authors.ts, bookId.ts, redirect.ts
+│       └── utils/              # authors.ts, bookId.ts, password.ts, redirect.ts
 ├── scripts/
 │   └── supabase-start.sh       # sobe a stack com as portas presas a 127.0.0.1
 ├── supabase/
 │   ├── config.jsonc            # configuração da stack local
 │   ├── migrations/             # todo o schema, GRANTs e políticas
+│   ├── templates/              # e-mails de Auth em português
 │   └── tests/                  # testes pgTAP de autorização
 ├── package.json                # scripts do Supabase e CLI em versão fixa
 └── README.md
@@ -156,7 +160,7 @@ O frontend estará disponível em `http://localhost:5173`. Crie uma conta em "Cr
 
 ## Publicação
 
-- **Frontend:** Vercel, importando este repositório (branch `main`) com Root Directory `frontend`. Variáveis: `VITE_SUPABASE_URL` e `VITE_SUPABASE_PUBLISHABLE_KEY`, a chave **publishable** do projeto remoto. Elas entram no bundle na hora do build, então mudar uma delas exige um novo deploy.
+- **Frontend:** Vercel, importando este repositório (branch `main`) com Root Directory `frontend`. Variáveis: `VITE_SUPABASE_URL` e `VITE_SUPABASE_PUBLISHABLE_KEY`, a chave **publishable** do projeto remoto. Elas entram no bundle na hora do build, então mudar uma delas exige um novo deploy. A CSP do `frontend/vercel.json` libera conexão só com o endereço do projeto Supabase: se o projeto mudar, ela muda junto.
 - **Banco:** projeto no Supabase, atualizado pela CLI:
 
 ```bash
@@ -166,7 +170,7 @@ npx supabase db push --remote             # aplica as migrations pendentes
 npm run db:test:remote                    # testes de autorização no remoto
 ```
 
-- **Auth no projeto remoto:** confirmação de e-mail ligada, senha mínima de 10 caracteres com letras e números (mesma regra do `supabase/config.jsonc`), e Site URL e Redirect URLs (`https://rpg-shelf.vercel.app/**`) com o endereço da Vercel. O `/**` cobre o retorno do link de recuperação de senha.
+- **Auth no projeto remoto:** confirmação de e-mail ligada, senha mínima de 10 caracteres com letras e números (mesma regra do `supabase/config.jsonc`), e Site URL e Redirect URLs (`https://rpg-shelf.vercel.app/**`) com o endereço da Vercel. O `/**` cobre o retorno do link de recuperação de senha. Os e-mails em português de `supabase/templates/` são colados em Authentication → Email Templates, porque o `config.jsonc` só vale no local.
 
 Detalhes, verificações e o resultado do Security Advisor em [docs/PUBLICACAO_FASE5.md](docs/PUBLICACAO_FASE5.md).
 
@@ -214,7 +218,7 @@ Tabela `book_authors` (ligação entre livros e autores):
 - As chaves estrangeiras compostas garantem no próprio banco que livro, autor e ligação têm o mesmo dono.
 - O usuário logado só tem GRANT de escrita nas colunas que a aplicação usa. Enviar `user_id` ou `created_at` é recusado com erro `42501`.
 - Políticas de RLS limitam cada usuário às próprias linhas nas três tabelas.
-- A função `save_book` (chamada com `supabase.rpc`) grava o livro e os autores numa única transação. Ela é `security invoker`: roda com as permissões de quem chama, então o GRANT e o RLS continuam valendo. Só usuários logados podem executá-la.
+- A função `save_book` (chamada com `supabase.rpc`) grava o livro e os autores numa única transação. Ela é `security invoker`: roda com as permissões de quem chama, então o GRANT e o RLS continuam valendo. Só usuários logados podem executá-la. Se o livro não existir ou for de outro usuário, ela responde com HTTP 404 (código `PT404`).
 
 ### Testes de segurança
 
