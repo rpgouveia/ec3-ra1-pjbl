@@ -8,7 +8,8 @@
     "db:status": "supabase status",
     "db:reset": "supabase db reset",
     "db:migrate": "supabase migration up",
-    "db:new": "supabase migration new"
+    "db:new": "supabase migration new",
+    "db:test": "supabase test db --network-id local-network"
   },
   "devDependencies": {
     "supabase": "3.8.0"
