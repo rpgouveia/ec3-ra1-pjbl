@@ -74,7 +74,7 @@ select is_empty($$ update public.authors set name = 'Hackeado' where id = 2001 r
   '11: B nao renomeia um autor de A');
 select throws_ok($$ select public.save_book(p_id => 1001, p_title => 'Hackeado', p_system => 'S',
                                              p_edition => '1', p_status => 'Quero', p_authors => array['Hacker']) $$,
-  'P0002', null, '12: B nao edita o livro de A pela save_book');
+  'PT404', null, '12: B nao edita o livro de A pela save_book');
 select throws_ok($$ insert into public.authors (name, user_id) values ('Falso', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa') $$,
   '42501', null, 'E2: B nao cria autor com user_id de A');
 select throws_ok($$ update public.books set created_at = '2001-01-01' where id = 1002 $$,
