@@ -1,5 +1,5 @@
 const DEFAULT_PATH = "/books";
-const AUTH_PATHS = ["/login", "/signup"];
+const AUTH_PATHS = ["/login", "/signup", "/forgot-password", "/reset-password"];
 
 // A pagina de origem chega pelo state do React Router (nunca pela URL).
 // Mesmo assim, so aceitamos caminho interno: comeca com "/" e nao com "//" ou "/\".

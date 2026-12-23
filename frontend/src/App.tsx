@@ -7,6 +7,8 @@ import ProtectedRoute from "./components/ProtectedRoute";
 import Home from "./pages/Home";
 import Login from "./pages/Login";
 import SignUp from "./pages/SignUp";
+import ForgotPassword from "./pages/ForgotPassword";
+import ResetPassword from "./pages/ResetPassword";
 import BookList from "./pages/BookList";
 import BookForm from "./pages/BookForm";
 import BookDetails from "./pages/BookDetails";
@@ -20,6 +22,8 @@ function App() {
                     <Route path="/" element={<Home />} />
                     <Route path="/login" element={<Login />} />
                     <Route path="/signup" element={<SignUp />} />
+                    <Route path="/forgot-password" element={<ForgotPassword />} />
+                    <Route path="/reset-password" element={<ResetPassword />} />
                     <Route element={<ProtectedRoute />}>
                         <Route path="/books" element={<BookList />} />
                         <Route path="/books/new" element={<BookForm />} />
