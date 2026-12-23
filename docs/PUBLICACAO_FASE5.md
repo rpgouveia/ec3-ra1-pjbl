@@ -80,34 +80,34 @@ Feita com `curl`, como um visitante:
 
 Revogar o `EXECUTE` não desliga o recurso: a permissão sobre a função de um trigger é verificada quando o trigger é criado, não a cada disparo.
 
-**Pendente:** rodar o Security Advisor de novo e confirmar que os dois avisos sumiram.
+**Reexecução:** depois da correção, o Security Advisor foi rodado de novo e não mostrou **nenhum aviso nem erro**.
 
 ## 5. Auth no Supabase remoto
 
-**Feito:**
+**URL Configuration** (necessário para o cadastro funcionar em produção): **Site URL** `https://rpg-shelf.vercel.app` e **Redirect URLs** `https://rpg-shelf.vercel.app/**`. Sem isso, o link do e-mail de confirmação apontaria para o endereço padrão, e não para o site.
 
-- Confirmação de e-mail ligada (a tela de cadastro mostra "Confira seu e-mail" quando o cadastro não devolve sessão)
-- Senha mínima de 8 caracteres, igual ao local e à tela de cadastro
+**Authentication → Email:**
 
-**Recomendado (a confirmar no painel, em Authentication → Email):**
-
-| Opção | Recomendação | Motivo |
+| Opção | Configuração | Motivo |
 |---|---|---|
-| Secure password change | ligar | Trocar a senha exige login recente |
-| Require current password when updating | ligar | Um token roubado não basta para trocar a senha e trancar o dono fora |
-| Enable magic links and email OTP | desligar | O app não usa; ligado, permite pedir links de login para qualquer e-mail e criar contas sem senha |
-| Password requirements | deixar sem | O tamanho mínimo pesa mais, e a tela de cadastro não explica regras de composição |
+| Confirm email | ligado | A tela de cadastro mostra "Confira seu e-mail" quando o cadastro não devolve sessão |
+| Minimum password length | 8 | Igual ao local e à tela de cadastro |
+| Secure email change | ligado | Trocar de e-mail exige confirmar no antigo e no novo |
+| Secure password change | ligado | Trocar a senha exige login recente |
+| Require current password when updating | ligado | Um token roubado não basta para trocar a senha e trancar o dono fora |
+| Enable magic links and email OTP | desligado | O app não usa; ligado, permitiria pedir links de login para qualquer e-mail e criar contas sem senha |
+| Password requirements | sem regras de composição | O tamanho mínimo pesa mais, e a tela de cadastro não explica regras de composição |
 | Prevent use of leaked passwords | indisponível | Só no plano Pro |
 
-**Pendente (necessário para o cadastro funcionar em produção):** em Authentication → URL Configuration, **Site URL** `https://rpg-shelf.vercel.app` e **Redirect URLs** `https://rpg-shelf.vercel.app/**`. Sem isso, o link do e-mail de confirmação aponta para o endereço padrão, e não para o site.
+Se um fluxo de "esqueci minha senha" for criado no futuro, ele deve ser testado com "Secure password change" e "Require current password" ligados, porque as duas opções mudam as regras da troca de senha.
 
 ## 6. Pendências
 
-- [ ] Site URL e Redirect URLs no Auth (seção 5)
-- [ ] Opções de e-mail recomendadas (seção 5)
-- [ ] Rodar o Security Advisor de novo (seção 4)
+- [x] Site URL e Redirect URLs no Auth (seção 5)
+- [x] Opções de e-mail (seção 5)
+- [x] Rodar o Security Advisor de novo (seção 4)
+- [x] Teste de ponta a ponta no site: cadastro com e-mail real, confirmação pelo link, cadastrar, editar e excluir um livro com autores
 - [ ] Revisar o checklist de produção do Supabase: https://supabase.com/docs/guides/security/production-checklist
-- [ ] Teste de ponta a ponta no site: cadastro com e-mail real, confirmação pelo link, cadastrar, editar e excluir um livro com autores
 
 **Opcionais, para depois:**
 
