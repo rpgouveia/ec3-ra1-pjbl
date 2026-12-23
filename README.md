@@ -2,6 +2,8 @@
 
 Sistema web de inventário de livros de RPG, desenvolvido com React, TypeScript e Supabase (Auth e Postgres com Row Level Security).
 
+**Acesse:** https://rpg-shelf.vercel.app
+
 ## Sobre o Projeto
 
 RPG Shelf é uma aplicação para gerenciar sua coleção de livros de RPG. Organize, catalogue e acompanhe o estado de leitura de cada livro da sua estante. Cada usuário tem a própria estante: ninguém vê nem altera os livros de outra pessoa.
@@ -52,6 +54,7 @@ EC3-RA1-PJBL/
 ├── docs/
 │   ├── ATAQUES_FASE4.md        # resultado dos ataques de autorização
 │   ├── MIGRACAO_SUPABASE.md    # plano e andamento da migração
+│   ├── PUBLICACAO_FASE5.md     # publicação no Supabase e na Vercel, Security Advisor
 │   ├── REVISAO_FASE1.md        # revisão de GRANT, RLS, USING e WITH CHECK
 │   ├── REVISAO_FASE2.md        # revisão de sessão, JWT e auth.uid()
 │   ├── REVISAO_FASE3.md        # revisão de supabase-js, autores e funções no Postgres
@@ -149,6 +152,22 @@ O frontend estará disponível em `http://localhost:5173`. Crie uma conta em "Cr
 | `npm run build` | Checagem de tipos e build de produção |
 | `npm run lint` | ESLint |
 | `npm run gen:types` | Regera `src/types/database.types.ts` a partir do banco local, com a CLI da raiz (rodar após cada migration) |
+
+## Publicação
+
+- **Frontend:** Vercel, importando este repositório (branch `main`) com Root Directory `frontend`. Variáveis: `VITE_SUPABASE_URL` e `VITE_SUPABASE_PUBLISHABLE_KEY`, a chave **publishable** do projeto remoto. Elas entram no bundle na hora do build, então mudar uma delas exige um novo deploy.
+- **Banco:** projeto no Supabase, atualizado pela CLI:
+
+```bash
+npx supabase link --project-ref <ref>
+npx supabase db push --remote --dry-run   # confere o que vai subir
+npx supabase db push --remote             # aplica as migrations pendentes
+npm run db:test:remote                    # testes de autorização no remoto
+```
+
+- **Auth no projeto remoto:** confirmação de e-mail ligada, senha mínima de 8 caracteres, e Site URL e Redirect URLs com o endereço da Vercel.
+
+Detalhes, verificações e o resultado do Security Advisor em [docs/PUBLICACAO_FASE5.md](docs/PUBLICACAO_FASE5.md).
 
 ## Banco de Dados
 
