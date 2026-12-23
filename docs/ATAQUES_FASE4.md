@@ -89,6 +89,23 @@ E4 e E5 acontecem na camada da API, antes do Postgres, e ficam só no teste manu
 
 O `supabase test db` roda o `pg_prove` num container auxiliar. Com a stack na rede `local-network`, ele precisa de `--network-id local-network`, já incluído no script `db:test`.
 
+### No projeto remoto (Fase 5)
+
+Depois do `db push --remote`, os mesmos testes rodaram no banco de produção:
+
+```bash
+npm run db:test:remote
+```
+
+- **Resultado:** `All tests successful. Files=1, Tests=24. Result: PASS`
+- **Sem rastro:** conferido em seguida, o remoto continuou com 0 usuários, 0 livros, 0 autores e 0 ligações, porque cada arquivo roda numa transação com rollback
+- **Estado confirmado:** 6 migrations, 10 políticas e `save_book` com `security invoker`
+
+Dois ajustes foram necessários para rodar no remoto:
+
+1. **Rede do container:** o endereço direto do banco (`db.<ref>.supabase.co`) só tem IPv6, e a rede `local-network` do Docker não tem. O script usa `--network-id host`, para o container usar a rede da máquina. O `pg_prove` só abre uma conexão de saída e não escuta em nenhuma porta.
+2. **Papel da CLI:** no remoto, a CLI conecta com um papel temporário (`cli_login_postgres`) que é membro de `postgres`, mas não herda as permissões dele: não tem `USAGE` no schema `extensions`, onde está o pgTAP. O arquivo de teste assume `postgres` explicitamente (`set local role postgres`, também no lugar dos `reset role`) e põe o schema do pgTAP no `search_path`. Funciona igual nos dois ambientes.
+
 ## Conclusão
 
 Nenhum dos 20 ataques manuais nem dos 24 testes automáticos encontrou falha. Cada tentativa foi barrada pela camada esperada:

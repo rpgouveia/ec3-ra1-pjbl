@@ -129,7 +129,8 @@ Resultados dos ataques, do `using (true)` e dos testes pgTAP em [ATAQUES_FASE4.m
 
 Conceitos: ambientes, segredos, deploy de preview.
 
-- [ ] Criar o projeto no Supabase, ligar com `npx supabase link` e enviar as migrations com `db push` (conferir as opções da versão instalada com `--help`)
+- [x] Criar o projeto no Supabase, ligar com `npx supabase link` e enviar as migrations com `db push` (conferir as opções da versão instalada com `--help`)
+  - Na CLI 3.x, o alvo padrão é o banco local: o envio é `npx supabase db push --remote` (antes, `--dry-run` para ver a lista). As 6 migrations subiram, e os 24 testes pgTAP passaram no remoto (`npm run db:test:remote`); detalhes em [ATAQUES_FASE4.md](ATAQUES_FASE4.md)
 - [ ] Importar o repositório na Vercel com Root Directory `frontend`
 - [ ] Criar `frontend/vercel.json` para as rotas do React Router não darem 404 ao recarregar:
 

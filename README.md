@@ -114,6 +114,7 @@ O `npm run db:status` mostra os endereços e as chaves locais. O Studio fica em 
 | `npm run db:migrate` | Aplica só as migrations pendentes, sem apagar dados |
 | `npm run db:new -- <nome>` | Cria uma migration vazia em `supabase/migrations/` |
 | `npm run db:test` | Roda os testes pgTAP de autorização em `supabase/tests/` |
+| `npm run db:test:remote` | Roda os mesmos testes no projeto remoto ligado (pede confirmação) |
 
 ### 2. Frontend
 
