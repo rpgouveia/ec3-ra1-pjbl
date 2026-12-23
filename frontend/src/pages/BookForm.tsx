@@ -2,32 +2,39 @@ import { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { toast } from "react-toastify";
 import { ClipLoader } from "react-spinners";
-import { getBookById, createBook, updateBook, hasErrorCode, NotFoundError } from "../services/api";
-import { BOOK_LIMITS, BOOK_STATUSES, isBookStatus, type Book, type BookFormValues } from "../types/book";
+import { getBookById, getAuthors, createBook, updateBook, hasErrorCode, NotFoundError } from "../services/api";
+import { BOOK_LIMITS, BOOK_STATUSES, isBookStatus, type BookFormValues, type BookWithAuthors } from "../types/book";
 import { parseBookId } from "../utils/bookId";
+import { addAuthor } from "../utils/authors";
 import Spinner from "../components/Spinner";
+import AuthorsInput from "../components/AuthorsInput";
 import "../styles/BookForm.css";
 
 const emptyValues: BookFormValues = {
     title: "",
     system: "",
     publisher: "",
-    author: "",
+    authors: [],
     edition: "",
     status: "Quero",
     notes: "",
 };
 
 // O banco guarda null nos opcionais; o formulario trabalha com texto.
-const toFormValues = (book: Book): BookFormValues => ({
+const toFormValues = (book: BookWithAuthors): BookFormValues => ({
     title: book.title,
     system: book.system,
     publisher: book.publisher ?? "",
-    author: book.author ?? "",
+    authors: book.authors,
     edition: book.edition,
     status: isBookStatus(book.status) ? book.status : "Quero",
     notes: book.notes ?? "",
 });
+
+// Junta nomes novos as sugestoes, sem repetir (sem diferenciar maiusculas).
+const mergeSuggestions = (current: string[], added: string[]) =>
+    [...current, ...added.filter((name) => !current.some((c) => c.toLowerCase() === name.toLowerCase()))]
+        .sort((a, b) => a.localeCompare(b, "pt-BR"));
 
 export default function BookForm() {
     const { id } = useParams();
@@ -40,6 +47,23 @@ export default function BookForm() {
     const [notFound, setNotFound] = useState(isEditing && bookId === null);
     const [submitting, setSubmitting] = useState(false);
     const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+    const [authorDraft, setAuthorDraft] = useState("");
+    const [suggestions, setSuggestions] = useState<string[]>([]);
+
+    // Sugestoes do autocompletar. Se falhar, o campo continua funcionando sem elas.
+    useEffect(() => {
+        const controller = new AbortController();
+
+        getAuthors(controller.signal)
+            .then((names) => {
+                if (!controller.signal.aborted) setSuggestions(names);
+            })
+            .catch((error: unknown) => {
+                if (!controller.signal.aborted) console.error(error);
+            });
+
+        return () => controller.abort();
+    }, []);
 
     useEffect(() => {
         if (bookId === null) return;
@@ -87,16 +111,22 @@ export default function BookForm() {
 
         if (!validate()) return;
 
+        // Nome digitado e nao adicionado tambem entra, para nao se perder.
+        const payload = { ...values, authors: addAuthor(values.authors, authorDraft) };
+
         try {
             setSubmitting(true);
             if (bookId !== null) {
-                await updateBook(bookId, values);
+                await updateBook(bookId, payload);
                 toast.success("Livro atualizado com sucesso!");
+                setValues(payload);
             } else {
-                await createBook(values);
+                await createBook(payload);
                 toast.success("Livro cadastrado com sucesso!");
                 setValues(emptyValues);
             }
+            setAuthorDraft("");
+            setSuggestions((current) => mergeSuggestions(current, payload.authors));
         } catch (error: unknown) {
             if (hasErrorCode(error, "23505")) {
                 toast.warning("Este livro já está cadastrado.");
@@ -167,14 +197,14 @@ export default function BookForm() {
                     </div>
 
                     <div className="form-group">
-                        <label htmlFor="author">Autor</label>
-                        <input
-                            id="author"
-                            name="author"
-                            value={values.author}
-                            onChange={handleChange}
-                            maxLength={BOOK_LIMITS.author}
-                            placeholder="Ex: Jeremy Crawford"
+                        <label htmlFor="authors">Autores</label>
+                        <AuthorsInput
+                            id="authors"
+                            authors={values.authors}
+                            draft={authorDraft}
+                            suggestions={suggestions}
+                            onAuthorsChange={(authors) => setValues((prev) => ({ ...prev, authors }))}
+                            onDraftChange={setAuthorDraft}
                         />
                     </div>
 

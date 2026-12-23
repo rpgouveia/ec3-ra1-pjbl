@@ -23,16 +23,56 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "books": {
+            "authors": {
                   Row: {
-                    "author": string | null,"created_at": string,"edition": string,"id": number,"notes": string | null,"publisher": string | null,"status": string,"system": string,"title": string,"user_id": string
+                    "created_at": string,"id": number,"name": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "author"?: string | null,"created_at"?: string,"edition": string,"id"?: never,"notes"?: string | null,"publisher"?: string | null,"status"?: string,"system": string,"title": string,"user_id"?: string
+                    "created_at"?: string,"id"?: never,"name": string,"user_id"?: string
                   }
                   Update: {
-                    "author"?: string | null,"created_at"?: string,"edition"?: string,"id"?: never,"notes"?: string | null,"publisher"?: string | null,"status"?: string,"system"?: string,"title"?: string,"user_id"?: string
+                    "created_at"?: string,"id"?: never,"name"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"book_authors": {
+                  Row: {
+                    "author_id": number,"book_id": number,"position": number,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "author_id": number,"book_id": number,"position": number,"user_id"?: string
+                  }
+                  Update: {
+                    "author_id"?: number,"book_id"?: number,"position"?: number,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "book_authors_author_fkey"
+      columns: ["author_id","user_id"]
+isOneToOne: false
+      referencedRelation: "authors"
+      referencedColumns: ["id","user_id"]
+    },{
+      foreignKeyName: "book_authors_book_fkey"
+      columns: ["book_id","user_id"]
+isOneToOne: false
+      referencedRelation: "books"
+      referencedColumns: ["id","user_id"]
+    }
+                  ]
+                },"books": {
+                  Row: {
+                    "created_at": string,"edition": string,"id": number,"notes": string | null,"publisher": string | null,"status": string,"system": string,"title": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"edition": string,"id"?: never,"notes"?: string | null,"publisher"?: string | null,"status"?: string,"system": string,"title": string,"user_id"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"edition"?: string,"id"?: never,"notes"?: string | null,"publisher"?: string | null,"status"?: string,"system"?: string,"title"?: string,"user_id"?: string
                   }
                   Relationships: [
                     
@@ -43,7 +83,24 @@ export type Database = {
             [_ in never]: never
           }
           Functions: {
-            [_ in never]: never
+            "save_book":
+{ Args: { "p_authors"?: (string)[],"p_edition": string,"p_id"?: number,"p_notes"?: string,"p_publisher"?: string,"p_status": string,"p_system": string,"p_title": string }; Returns: {
+              "created_at": string,
+"edition": string,
+"id": number,
+"notes": string | null,
+"publisher": string | null,
+"status": string,
+"system": string,
+"title": string,
+"user_id": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "books"
+        isOneToOne: true
+        isSetofReturn: false
+      } }
           }
           Enums: {
             [_ in never]: never

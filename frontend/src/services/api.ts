@@ -1,9 +1,9 @@
 import { supabase } from "./supabase";
-import type { Book, BookFormValues } from "../types/book";
-import type { TablesInsert } from "../types/database.types";
+import type { Book, BookFormValues, BookWithAuthors } from "../types/book";
+import type { Database } from "../types/database.types";
 
-// Zero linhas em update/delete: o livro nao existe ou o RLS escondeu (nao e do usuario).
-// O Supabase nao devolve erro nesses casos, so uma lista vazia.
+// "Livro nao encontrado": nao existe ou o RLS escondeu (nao e do usuario).
+// Chega de dois jeitos: zero linhas numa consulta direta, ou P0002 lancado pela funcao save_book.
 export class NotFoundError extends Error {
     constructor() {
         super("Livro não encontrado");
@@ -11,29 +11,27 @@ export class NotFoundError extends Error {
     }
 }
 
-// Compara o SQLSTATE do Postgres (23505, 23514, 42501...) sem depender da classe do erro.
+// Compara o SQLSTATE do Postgres (23505, 23514, 42501, P0002...) sem depender da classe do erro.
 export function hasErrorCode(error: unknown, code: string): boolean {
     return typeof error === "object" && error !== null && "code" in error && error.code === code;
 }
 
-type BookPayload = Pick<
-    TablesInsert<"books">,
-    "title" | "system" | "publisher" | "author" | "edition" | "status" | "notes"
->;
+type SaveBookArgs = Database["public"]["Functions"]["save_book"]["Args"];
 
-const optional = (value: string) => value.trim() || null;
+// Vazio vira "ausente": a funcao usa o default null (e, na edicao, limpa o campo).
+const optional = (value: string) => value.trim() || undefined;
 
-// So as 7 colunas do formulario. id, user_id e created_at nunca saem daqui:
+// Argumentos da save_book a partir do formulario. id, user_id e created_at nunca saem daqui:
 // o banco preenche pelos defaults e o GRANT por coluna recusaria com 42501.
-function toPayload(values: BookFormValues): BookPayload {
+function toPayload(values: BookFormValues): Omit<SaveBookArgs, "p_id"> {
     return {
-        title: values.title.trim(),
-        system: values.system.trim(),
-        publisher: optional(values.publisher),
-        author: optional(values.author),
-        edition: values.edition.trim(),
-        status: values.status,
-        notes: optional(values.notes),
+        p_title: values.title.trim(),
+        p_system: values.system.trim(),
+        p_publisher: optional(values.publisher),
+        p_edition: values.edition.trim(),
+        p_status: values.status,
+        p_notes: optional(values.notes),
+        p_authors: values.authors,
     };
 }
 
@@ -47,36 +45,47 @@ export async function getBooks(signal?: AbortSignal): Promise<Book[]> {
 }
 
 // null: o livro nao existe ou o RLS escondeu. Para o usuario, as duas coisas sao "nao encontrado".
-export async function getBookById(id: number, signal?: AbortSignal): Promise<Book | null> {
-    let query = supabase.from("books").select("*").eq("id", id);
+// Os autores vem na mesma consulta, pelas chaves estrangeiras de book_authors.
+export async function getBookById(id: number, signal?: AbortSignal): Promise<BookWithAuthors | null> {
+    let query = supabase
+        .from("books")
+        .select("*, book_authors(position, authors(name))")
+        .eq("id", id)
+        .order("position", { referencedTable: "book_authors" });
     if (signal) query = query.abortSignal(signal);
 
     const { data, error } = await query.maybeSingle();
     if (error) throw error;
-    return data;
+    if (!data) return null;
+
+    const { book_authors, ...book } = data;
+    return { ...book, authors: book_authors.map((link) => link.authors.name) };
 }
 
+// Autores ja cadastrados pelo usuario (o RLS filtra), para o autocompletar.
+export async function getAuthors(signal?: AbortSignal): Promise<string[]> {
+    let query = supabase.from("authors").select("name").order("name");
+    if (signal) query = query.abortSignal(signal);
+
+    const { data, error } = await query;
+    if (error) throw error;
+    return data.map((author) => author.name);
+}
+
+// Livro e autores numa unica transacao, pela funcao save_book.
 export async function createBook(values: BookFormValues): Promise<Book> {
-    const { data, error } = await supabase
-        .from("books")
-        .insert(toPayload(values))
-        .select()
-        .single();
+    const { data, error } = await supabase.rpc("save_book", toPayload(values));
 
     if (error) throw error;
     return data;
 }
 
 export async function updateBook(id: number, values: BookFormValues): Promise<Book> {
-    const { data, error } = await supabase
-        .from("books")
-        .update(toPayload(values))
-        .eq("id", id)
-        .select()
-        .maybeSingle();
+    const { data, error } = await supabase.rpc("save_book", { ...toPayload(values), p_id: id });
 
+    // A funcao lanca P0002 quando o update nao encontra o livro (nao existe ou o RLS escondeu).
+    if (hasErrorCode(error, "P0002")) throw new NotFoundError();
     if (error) throw error;
-    if (!data) throw new NotFoundError();
     return data;
 }
 

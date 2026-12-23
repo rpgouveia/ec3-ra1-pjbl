@@ -7,12 +7,13 @@ export type BookStatus = (typeof BOOK_STATUSES)[number];
 export const isBookStatus = (value: string): value is BookStatus =>
     (BOOK_STATUSES as readonly string[]).includes(value);
 
-// Iguais aos check de supabase/migrations/*_create_books.sql
+// Iguais aos check de supabase/migrations (create_books, create_authors e save_book).
 export const BOOK_LIMITS = {
     title: 255,
     system: 100,
     publisher: 255,
-    author: 255,
+    authorName: 255,
+    authors: 10,
     edition: 50,
     notes: 5000,
 } as const;
@@ -20,12 +21,15 @@ export const BOOK_LIMITS = {
 // Linha como o banco devolve: inclui id, user_id, created_at e null nos opcionais.
 export type Book = Tables<"books">;
 
-// O que o formulario edita: so as 7 colunas com GRANT de insert e update, todas como texto.
+// Livro com os nomes dos autores, na ordem de book_authors.position.
+export type BookWithAuthors = Book & { authors: string[] };
+
+// O que o formulario edita. Os autores viram ligacoes em book_authors pela funcao save_book.
 export interface BookFormValues {
     title: string;
     system: string;
     publisher: string;
-    author: string;
+    authors: string[];
     edition: string;
     status: BookStatus;
     notes: string;

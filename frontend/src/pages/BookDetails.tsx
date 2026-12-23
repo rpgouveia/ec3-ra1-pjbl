@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import { getBookById, deleteBook, NotFoundError } from "../services/api";
-import type { Book } from "../types/book";
+import type { BookWithAuthors } from "../types/book";
 import { parseBookId } from "../utils/bookId";
 import Spinner from "../components/Spinner";
 import "../styles/BookDetails.css";
@@ -12,7 +12,7 @@ export default function BookDetails() {
     const bookId = parseBookId(id);
     const navigate = useNavigate();
 
-    const [book, setBook] = useState<Book | null>(null);
+    const [book, setBook] = useState<BookWithAuthors | null>(null);
     // id invalido nem consulta o banco: cai direto em "Livro nao encontrado".
     const [loading, setLoading] = useState(bookId !== null);
     const [showConfirm, setShowConfirm] = useState(false);
@@ -79,8 +79,8 @@ export default function BookDetails() {
                         </div>
 
                         <div className="bookdetails-field">
-                            <dt className="field-label">Autor</dt>
-                            <dd className="field-value">{book.author || "—"}</dd>
+                            <dt className="field-label">{book.authors.length > 1 ? "Autores" : "Autor"}</dt>
+                            <dd className="field-value">{book.authors.join(", ") || "—"}</dd>
                         </div>
 
                         <div className="bookdetails-field">
