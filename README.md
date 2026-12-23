@@ -12,6 +12,7 @@ RPG Shelf é uma aplicação para gerenciar sua coleção de livros de RPG. Orga
 - Estante individual por usuário, protegida no banco por Row Level Security
 - Listagem de livros com paginação, busca por título, filtro por status e ordenação
 - Cadastro, visualização, edição e exclusão (com confirmação) de livros
+- Vários autores por livro, em ordem, com sugestões dos autores já cadastrados
 - Validação contra livros duplicados, por usuário e sem diferenciar maiúsculas de minúsculas
 - Design responsivo (mobile-first)
 - Acessibilidade: HTML semântico, atributos ARIA e contraste em conformidade com WCAG 2.0 AA
@@ -55,7 +56,7 @@ EC3-RA1-PJBL/
 ├── frontend/
 │   ├── .env.example
 │   └── src/
-│       ├── components/         # Header, ProtectedRoute, Spinner
+│       ├── components/         # AuthorsInput, Header, ProtectedRoute, Spinner
 │       ├── contexts/           # AuthContext e AuthProvider (sessão)
 │       ├── hooks/              # useAuth
 │       ├── pages/              # Home, Login, SignUp, BookList, BookDetails, BookForm
@@ -64,7 +65,7 @@ EC3-RA1-PJBL/
 │       │   └── supabase.ts     # cliente Supabase
 │       ├── styles/
 │       ├── types/              # database.types.ts (gerado), book.ts, spinner.ts
-│       └── utils/              # bookId.ts, redirect.ts
+│       └── utils/              # authors.ts, bookId.ts, redirect.ts
 ├── supabase/
 │   ├── config.jsonc            # configuração da stack local
 │   └── migrations/             # todo o schema, GRANTs e políticas
@@ -129,6 +130,10 @@ O frontend estará disponível em `http://localhost:5173`. Crie uma conta em "Cr
 
 Todo o schema está em [supabase/migrations/](supabase/migrations/). Nada é criado pelo painel.
 
+```
+books ──< book_authors >── authors
+```
+
 Tabela `books`:
 
 | Campo      | Tipo        | Regra                                                         |
@@ -138,15 +143,34 @@ Tabela `books`:
 | title      | text        | Obrigatório, 1 a 255 caracteres, sem espaço nas pontas        |
 | system     | text        | Obrigatório, 1 a 100 caracteres, sem espaço nas pontas        |
 | publisher  | text        | Opcional, até 255 caracteres                                  |
-| author     | text        | Opcional, até 255 caracteres                                  |
 | edition    | text        | Obrigatório, 1 a 50 caracteres, sem espaço nas pontas         |
 | status     | text        | Quero, Tenho, Lendo ou Lido (padrão: Quero)                   |
 | notes      | text        | Opcional, até 5000 caracteres                                 |
 | created_at | timestamptz | Preenchido pelo banco                                         |
 
-- Um índice único em `(user_id, lower(title), lower(system), lower(edition))` impede duplicados por usuário.
-- O usuário logado só tem GRANT de insert e update nas 7 colunas do formulário. Enviar `user_id` ou `created_at` é recusado com erro `42501`.
-- Quatro políticas de RLS (select, insert, update e delete) limitam cada usuário às próprias linhas.
+Tabela `authors` (cadastro de autores de cada usuário):
+
+| Campo      | Tipo        | Regra                                                         |
+|------------|-------------|---------------------------------------------------------------|
+| id         | bigint (PK) | Identidade gerada pelo banco                                  |
+| user_id    | uuid        | Dono do autor, preenchido com `auth.uid()`                    |
+| name       | text        | 1 a 255 caracteres, sem espaço nas pontas, único por usuário sem diferenciar maiúsculas |
+| created_at | timestamptz | Preenchido pelo banco                                         |
+
+Tabela `book_authors` (ligação entre livros e autores):
+
+| Campo     | Tipo     | Regra                                                          |
+|-----------|----------|----------------------------------------------------------------|
+| book_id   | bigint   | Livro; chave estrangeira composta `(book_id, user_id)`         |
+| author_id | bigint   | Autor; chave estrangeira composta `(author_id, user_id)`       |
+| user_id   | uuid     | Dono da ligação, preenchido com `auth.uid()`                   |
+| position  | smallint | Ordem do autor no livro, de 0 a 9 (no máximo 10 autores)       |
+
+- Um índice único em `(user_id, lower(title), lower(system), lower(edition))` impede livros duplicados por usuário.
+- As chaves estrangeiras compostas garantem no próprio banco que livro, autor e ligação têm o mesmo dono.
+- O usuário logado só tem GRANT de escrita nas colunas que a aplicação usa. Enviar `user_id` ou `created_at` é recusado com erro `42501`.
+- Políticas de RLS limitam cada usuário às próprias linhas nas três tabelas.
+- A função `save_book` (chamada com `supabase.rpc`) grava o livro e os autores numa única transação. Ela é `security invoker`: roda com as permissões de quem chama, então o GRANT e o RLS continuam valendo. Só usuários logados podem executá-la.
 
 ### Testes de segurança
 
