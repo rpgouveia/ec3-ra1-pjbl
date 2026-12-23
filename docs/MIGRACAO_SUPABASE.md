@@ -68,6 +68,25 @@ Conceitos: supabase-js, tratamento de erro, tipos gerados.
 - [x] Não enviar `id`, `user_id` nem `created_at` pelo formulário
 - [x] Remover o axios e a pasta `backend/`
 
+## Fase 3b: autores (muitos-para-muitos)
+
+Conceitos: tabela de ligação, chave estrangeira composta, RLS em tabelas relacionadas, função no Postgres (RPC), transação, `security invoker` × `security definer`.
+
+O texto livre em `books.author` vira um cadastro de autores por usuário, ligado aos livros:
+
+- `authors (id, user_id, name)`: nome único por usuário, sem diferenciar maiúsculas
+- `book_authors (book_id, author_id, user_id, position)`: a ordem dos autores, no máximo 10 por livro
+- As chaves estrangeiras compostas `(book_id, user_id)` e `(author_id, user_id)` garantem no próprio banco que livro, autor e ligação têm o mesmo dono
+- A função `save_book` grava o livro e os autores numa única transação, com `security invoker` (o RLS continua valendo dentro dela)
+
+Decisões: `save_book` atômica (substitui o corpo de `createBook` e `updateBook`), autocompletar com `<datalist>`, autores sem livros continuam no cadastro.
+
+- [ ] Migration `create_authors`: tabelas, constraints, GRANTs por coluna, RLS ligado, cópia de `books.author` e remoção da coluna
+- [ ] Migration `authors_policies` (eu escrevo, Claude revisa)
+- [ ] Migration `save_book_function` (Claude escreve, eu reviso)
+- [ ] Regerar os tipos, adaptar `api.ts`, criar `AuthorsInput` e ajustar `BookForm` e `BookDetails`
+- [ ] Testar no navegador e atualizar o README (tabela `books` e as novas tabelas)
+
 ## Fase 4: atacar o próprio app
 
 Conceitos: IDOR, teste de autorização. É a parte mais próxima do trabalho da vaga.
@@ -82,6 +101,12 @@ Com os usuários A e B, usando o token de B direto na API (Insomnia ou curl), se
 | B troca o `user_id` de um livro seu para A | erro `42501` (*) |
 | Sem login, listar livros | erro `42501` |
 | A cadastra título só com espaços | erro `23514` |
+| B lê os autores ou as ligações de A | zero linhas |
+| B liga um livro seu a um autor de A | erro (`23503` pela chave composta, ou `42501` se a política checar o autor) |
+| B liga um livro de A a um autor seu | erro (`23503` ou `42501`, como acima) |
+| B apaga uma ligação de A | zero linhas afetadas |
+| B chama `save_book` com o id de um livro de A | erro `P0002` |
+| Sem login, chamar `save_book` | erro `42501` |
 
 (*) Desde a migration `harden_books`, `authenticated` só tem GRANT de insert e update nas colunas do formulário. Por isso esses dois testes são barrados pelo GRANT, antes de o RLS ser consultado: qualquer envio de `user_id` dá `42501`, até com o próprio id. O `with check` das políticas de insert e update continua lá como segunda camada. Para exercitá-lo, é preciso devolver o GRANT da coluna dentro de uma transação com rollback.
 
