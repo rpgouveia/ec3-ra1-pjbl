@@ -52,6 +52,9 @@ EC3-RA1-PJBL/
 ├── docs/
 │   ├── MIGRACAO_SUPABASE.md    # plano e andamento da migração
 │   ├── REVISAO_FASE1.md        # revisão de GRANT, RLS, USING e WITH CHECK
+│   ├── REVISAO_FASE2.md        # revisão de sessão, JWT e auth.uid()
+│   ├── REVISAO_FASE3.md        # revisão de supabase-js, autores e funções no Postgres
+│   ├── SEGURANCA_LOCAL.md      # precauções com a stack local e com as chaves
 │   └── ...                     # ERD, coleção do Insomnia e PDF da versão original
 ├── frontend/
 │   ├── .env.example
@@ -91,6 +94,8 @@ npx supabase db reset   # recria o banco local aplicando supabase/migrations/
 ```
 
 O `npx supabase status` mostra os endereços e as chaves locais. O Studio fica em `http://127.0.0.1:54323`.
+
+> **Atenção:** por padrão, a stack local fica acessível por outros aparelhos da rede, e o Studio não pede login. Para restringi-la ao seu computador, crie uma vez a rede `local-network` e suba sempre com `npx supabase start --network-id local-network`. Rode `npx supabase stop` quando não estiver usando. Detalhes e verificação em [docs/SEGURANCA_LOCAL.md](docs/SEGURANCA_LOCAL.md).
 
 ### 2. Frontend
 
