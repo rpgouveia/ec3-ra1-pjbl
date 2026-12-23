@@ -81,6 +81,14 @@ O texto livre em `books.author` vira um cadastro de autores por usuário, ligado
 
 Decisões: `save_book` atômica (substitui o corpo de `createBook` e `updateBook`), autocompletar com `<datalist>`, autores sem livros continuam no cadastro.
 
+Correção de grafia (migration `fix_author_spelling`): na edição de um livro, a `save_book` atualiza a grafia de um autor quando mudam só as maiúsculas. Para isso, `authenticated` ganhou `update (name)` em `authors` e a política `authors_update_own`. Esse GRANT também libera o `PATCH` direto em `/rest/v1/authors`, por onde o usuário consegue renomear um autor próprio para qualquer nome, e a mudança vale em todos os livros dele.
+
+**Decisão: sem trigger para limitar esse caminho a maiúsculas.** Motivos:
+
+- Só os dados do próprio usuário são afetados: o RLS impede tocar em autores de outra pessoa, e `user_id`, `id` e `created_at` continuam sem GRANT
+- Os `check` (sem espaço nas pontas, até 255 caracteres) e o índice único continuam valendo no `PATCH` direto
+- "Só maiúsculas" é regra de negócio, não de autorização. Uma política não compara o valor antigo com o novo; se a regra virar requisito, o caminho é um trigger `before update` comparando `lower(old.name)` com `lower(new.name)`
+
 - [x] Migration `create_authors`: tabelas, constraints, GRANTs por coluna, RLS ligado, cópia de `books.author` e remoção da coluna
 - [x] Migration `authors_policies` (eu escrevo, Claude revisa)
 - [x] Migration `save_book_function` (Claude escreve, eu reviso)
