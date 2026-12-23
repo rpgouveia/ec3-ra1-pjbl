@@ -192,6 +192,7 @@ A `save_book` sinalizava "livro não encontrado" com o código `P0002`, que o Po
 - **Testado no local, pela API:** B editando o livro de A pela `save_book` recebe HTTP 404, com `code: "PT404"`.
 - O `api.ts` converte `PT404` em `NotFoundError` e continua aceitando `P0002`, para o frontend funcionar mesmo antes de a migration chegar ao remoto.
 - O teste pgTAP do ataque 12 passou a esperar `PT404`.
+- **Aplicada no remoto** com `db push --remote` (o `--dry-run` listou só esta migration). Os 24 testes pgTAP passaram no remoto, incluindo o ataque 12 com `PT404`, o que confirma a função nova em produção.
 
 ## 8. Checklist de produção do Supabase
 
