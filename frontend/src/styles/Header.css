@@ -21,6 +21,9 @@
 .header nav {
     display: flex;
     gap: 16px;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: center;
 }
 
 .header nav a {
@@ -32,6 +35,32 @@
 
 .header nav a:hover {
     color: #e0e0e0;
+}
+
+.header-user {
+    color: #666;
+    font-size: 13px;
+    max-width: 180px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.header-signout {
+    background: none;
+    border: 1px solid #2a2a2a;
+    border-radius: 6px;
+    color: #9a9a9a;
+    font-family: inherit;
+    font-size: 14px;
+    padding: 4px 12px;
+    cursor: pointer;
+    transition: color 0.2s, border-color 0.2s;
+}
+
+.header-signout:hover {
+    color: #e0e0e0;
+    border-color: #555;
 }
 
 @media (min-width: 768px) {

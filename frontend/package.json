@@ -7,10 +7,11 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "gen:types": "../node_modules/.bin/supabase gen types --lang typescript --workdir .. > src/types/database.types.ts"
   },
   "dependencies": {
-    "axios": "^1.15.0",
+    "@supabase/supabase-js": "^2.121.0",
     "normalize.css": "^8.0.1",
     "react": "^19.2.4",
     "react-dom": "^19.2.4",

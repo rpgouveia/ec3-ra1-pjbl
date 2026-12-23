@@ -2,12 +2,12 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "react-toastify";
 import { getBooks } from "../services/api";
-import type { Book } from "../types/book";
+import { BOOK_STATUSES, type Book } from "../types/book";
 import Spinner from "../components/Spinner";
 import "../styles/BookList.css";
 
 const ITEMS_PER_PAGE = 6;
-const STATUS_OPTIONS = ["Todos", "Quero", "Tenho", "Lendo", "Lido"];
+const STATUS_OPTIONS = ["Todos", ...BOOK_STATUSES];
 
 export default function BookList() {
     const [books, setBooks] = useState<Book[]>([]);
@@ -18,21 +18,26 @@ export default function BookList() {
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
+        // Ao desmontar (ou na montagem dupla do StrictMode), a requisicao antiga e cancelada.
+        // O supabase-js devolve error com code "" nesse caso, entao o teste e pelo signal.
+        const controller = new AbortController();
+
         const fetchBooks = async () => {
             try {
-                const response = await getBooks();
-                setBooks(response.data);
+                const data = await getBooks(controller.signal);
+                if (controller.signal.aborted) return;
+                setBooks(data);
             } catch (error: unknown) {
-                if (error instanceof Error) {
-                    console.error(error.message);
-                }
+                if (controller.signal.aborted) return;
+                console.error(error);
                 toast.error("Erro ao carregar livros.");
             } finally {
-                setLoading(false);
+                if (!controller.signal.aborted) setLoading(false);
             }
         };
 
         fetchBooks();
+        return () => controller.abort();
     }, []);
 
     useEffect(() => {

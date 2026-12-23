@@ -1,0 +1,18 @@
+{
+  "name": "rpg-shelf",
+  "private": true,
+  "description": "Scripts do Supabase local, com a CLI em versão fixa",
+  "scripts": {
+    "db:start": "sh scripts/supabase-start.sh",
+    "db:stop": "supabase stop",
+    "db:status": "supabase status",
+    "db:reset": "supabase db reset",
+    "db:migrate": "supabase migration up",
+    "db:new": "supabase migration new",
+    "db:test": "supabase test db --network-id local-network",
+    "db:test:remote": "supabase test db --remote --network-id host"
+  },
+  "devDependencies": {
+    "supabase": "3.8.0"
+  }
+}

@@ -1,190 +1,219 @@
 # RPG Shelf
 
-Sistema web de inventário de livros de RPG com operações CRUD completas, desenvolvido com React, Node.js e MySQL.
+Sistema web de inventário de livros de RPG, desenvolvido com React, TypeScript e Supabase (Auth e Postgres com Row Level Security).
 
 ## Sobre o Projeto
 
-RPG Shelf é uma aplicação para gerenciar sua coleção de livros de RPG. Organize, catalogue e acompanhe o estado de leitura de cada livro da sua estante.
+RPG Shelf é uma aplicação para gerenciar sua coleção de livros de RPG. Organize, catalogue e acompanhe o estado de leitura de cada livro da sua estante. Cada usuário tem a própria estante: ninguém vê nem altera os livros de outra pessoa.
 
 ### Funcionalidades
 
+- Cadastro de conta e login com e-mail e senha
+- Estante individual por usuário, protegida no banco por Row Level Security
 - Listagem de livros com paginação, busca por título, filtro por status e ordenação
-- Cadastro de novos livros
-- Visualização detalhada de cada livro
-- Edição de informações dos livros
-- Exclusão com confirmação
-- Validação contra livros duplicados
+- Cadastro, visualização, edição e exclusão (com confirmação) de livros
+- Vários autores por livro, em ordem, com sugestões dos autores já cadastrados
+- Validação contra livros duplicados, por usuário e sem diferenciar maiúsculas de minúsculas
 - Design responsivo (mobile-first)
 - Acessibilidade: HTML semântico, atributos ARIA e contraste em conformidade com WCAG 2.0 AA
 
-### Tecnologias
+## Arquitetura
 
-**Frontend:** React, TypeScript, Vite, React Router, Axios, React Toastify
+```
+React (Vite)  →  Supabase: Auth, API de dados (PostgREST) e Postgres com RLS
+```
 
-**Backend:** Node.js, Express, TypeScript, mysql2
+Não há servidor próprio. O navegador fala direto com a API do Supabase usando a chave **publishable**, que é pública por definição. Por isso, toda regra de segurança fica no banco:
 
-**Banco de Dados:** MySQL
+- **GRANT** decide o que cada papel pode fazer em cada tabela e coluna. O papel `anon` (visitante) não acessa a tabela `books`, e o usuário logado só pode escrever nas colunas do formulário.
+- **RLS** decide quais linhas cada usuário enxerga e altera: só as próprias, comparando `auth.uid()` com `user_id`.
+- **Constraints** (`check` e índice único) garantem a qualidade dos dados mesmo que o frontend seja contornado.
+
+A validação no React serve só para a experiência de uso.
+
+A migração da versão original (Express + MySQL) está documentada em [docs/MIGRACAO_SUPABASE.md](docs/MIGRACAO_SUPABASE.md).
+
+## Tecnologias e Versões
+
+- React 19.2.4 e React Router 7.18.8
+- TypeScript 5.9.3
+- Vite 8.4.5
+- supabase-js 2.121.0
+- Supabase CLI 3.8.0 (versão fixa no `package.json` da raiz), com Postgres 17 local em Docker
+- React Toastify 11.0.5, React Spinners 0.17.0, Normalize.css 8.0.1
 
 ## Estrutura do Projeto
 
 ```
 EC3-RA1-PJBL/
-├── backend/
-│   └── src/
-│       ├── controllers/
-│       │   └── booksController.ts
-│       ├── middlewares/
-│       │   └── validateId.ts
-│       ├── routes/
-│       │   └── books.ts
-│       ├── services/
-│       │   └── booksService.ts
-│       ├── types/
-│       │   └── book.ts
-│       ├── connection.ts
-│       └── server.ts
 ├── database/
-│   └── schema.sql
+│   ├── teste_harden.sql        # testes de GRANT por coluna e checks
+│   └── teste_rls.sql           # teste manual das políticas de RLS
 ├── docs/
-│   ├── ec3-ra1-pjbl.pdf
-│   ├── ERD.png
-│   ├── planejamento-ec3.jpeg
-│   └── rpg-shelf-routes-insomnia.yaml
+│   ├── ATAQUES_FASE4.md        # resultado dos ataques de autorização
+│   ├── MIGRACAO_SUPABASE.md    # plano e andamento da migração
+│   ├── REVISAO_FASE1.md        # revisão de GRANT, RLS, USING e WITH CHECK
+│   ├── REVISAO_FASE2.md        # revisão de sessão, JWT e auth.uid()
+│   ├── REVISAO_FASE3.md        # revisão de supabase-js, autores e funções no Postgres
+│   ├── SEGURANCA_LOCAL.md      # precauções com a stack local e com as chaves
+│   └── ...                     # ERD, coleção do Insomnia e PDF da versão original
 ├── frontend/
+│   ├── .env.example
 │   └── src/
-│       ├── components/
-│       │   ├── Header.tsx
-│       │   └── Spinner.tsx
-│       ├── pages/
-│       │   ├── BookDetails.tsx
-│       │   ├── BookForm.tsx
-│       │   ├── BookList.tsx
-│       │   └── Home.tsx
+│       ├── components/         # AuthorsInput, Header, ProtectedRoute, Spinner
+│       ├── contexts/           # AuthContext e AuthProvider (sessão)
+│       ├── hooks/              # useAuth
+│       ├── pages/              # Home, Login, SignUp, BookList, BookDetails, BookForm
 │       ├── services/
-│       │   └── api.ts
+│       │   ├── api.ts          # acesso aos livros com supabase-js
+│       │   └── supabase.ts     # cliente Supabase
 │       ├── styles/
-│       │   ├── BookDetails.css
-│       │   ├── BookForm.css
-│       │   ├── BookList.css
-│       │   ├── Header.css
-│       │   ├── Home.css
-│       │   ├── Index.css
-│       │   └── Spinner.css
-│       ├── types/
-│       │   ├── book.ts
-│       │   └── spinner.ts
-│       ├── App.tsx
-│       └── main.tsx
+│       ├── types/              # database.types.ts (gerado), book.ts, spinner.ts
+│       └── utils/              # authors.ts, bookId.ts, redirect.ts
+├── scripts/
+│   └── supabase-start.sh       # sobe a stack com as portas presas a 127.0.0.1
+├── supabase/
+│   ├── config.jsonc            # configuração da stack local
+│   ├── migrations/             # todo o schema, GRANTs e políticas
+│   └── tests/                  # testes pgTAP de autorização
+├── package.json                # scripts do Supabase e CLI em versão fixa
 └── README.md
 ```
 
 ## Pré-requisitos
 
-- Node.js v24.12.0
-- MySQL 8.0.45
-- npm
+- Node.js v24.12.0 e npm
+- Docker em execução (a stack local do Supabase roda em containers)
 
-## Tecnologias e Versões
-
-### Frontend
-- React 19.2.4
-- TypeScript 5.9.3
-- Vite 8.0.1
-- React Router 7.13.1
-- Axios 1.14.0
-- React Toastify 11.0.5
-- Normalize.css 8.0.1
-
-### Backend
-- Express 5.2.1
-- mysql2 3.20.0
-- dotenv 17.3.1
-- TypeScript 5.9.3
-
-## Testando a API
-
-Na pasta `docs/` há o arquivo `rpg-shelf-routes-insomnia.yaml` com todas as rotas configuradas. Para importar:
-
-1. Abra o Insomnia
-2. Clique em Import
-3. Selecione o arquivo `docs/rpg-shelf-routes-insomnia.yaml`
-
-A coleção inclui testes para todas as operações CRUD, validação de ID inválido e detecção de livros duplicados.
+A Supabase CLI é instalada pelo `npm install` na raiz, na versão fixa 3.8.0.
 
 ## Como Rodar o Projeto
 
-### 1. Banco de Dados
+### 1. Banco de dados local
 
-Importe o arquivo SQL para criar o banco e inserir os dados iniciais:
-
-```bash
-mysql -u seu_usuario -p < database/schema.sql
-```
-
-Ou abra o arquivo `database/schema.sql` no MySQL Workbench e execute.
-
-### 2. Backend
+Na raiz do projeto:
 
 ```bash
-cd backend
-npm install
+npm install          # instala a Supabase CLI na versão fixa
+npm run db:start     # sobe Postgres, Auth, API e Studio no Docker, com as portas em 127.0.0.1
+npm run db:reset     # recria o banco local aplicando supabase/migrations/
 ```
 
-Crie o arquivo `.env` dentro da pasta `backend/` com as seguintes variáveis:
+O `npm run db:status` mostra os endereços e as chaves locais. O Studio fica em `http://127.0.0.1:54323`.
 
-```
-PORT=3001
-DB_HOST=127.0.0.1
-DB_USER=seu_usuario
-DB_PASSWORD=sua_senha
-DB_NAME=rpg_shelf
-```
+> **Atenção:** use sempre `npm run db:start`. Um `supabase start` direto publica as portas para toda a rede, e o Studio não pede login. O script prende as portas ao seu computador e confere isso antes de terminar. Rode `npm run db:stop` quando não estiver usando. Detalhes em [docs/SEGURANCA_LOCAL.md](docs/SEGURANCA_LOCAL.md).
 
-Inicie o servidor:
+### Scripts da raiz
 
-```bash
-npm run dev
-```
+| Script | O que faz |
+|---|---|
+| `npm run db:start` | Sobe a stack com as portas presas a `127.0.0.1` (cria a rede `local-network` se faltar) |
+| `npm run db:stop` | Para a stack, mantendo os dados no volume do Docker |
+| `npm run db:status` | Mostra endereços e chaves locais |
+| `npm run db:reset` | Apaga o banco local e aplica todas as migrations do zero |
+| `npm run db:migrate` | Aplica só as migrations pendentes, sem apagar dados |
+| `npm run db:new -- <nome>` | Cria uma migration vazia em `supabase/migrations/` |
+| `npm run db:test` | Roda os testes pgTAP de autorização em `supabase/tests/` |
+| `npm run db:test:remote` | Roda os mesmos testes no projeto remoto ligado (pede confirmação) |
 
-O backend estará disponível em `http://localhost:3001`.
-
-### 3. Frontend
+### 2. Frontend
 
 ```bash
 cd frontend
 npm install
+cp .env.example .env.local
+```
+
+Preencha o `.env.local` com os valores do `npm run db:status` (na raiz):
+
+```
+VITE_SUPABASE_URL=http://127.0.0.1:54321
+VITE_SUPABASE_PUBLISHABLE_KEY=<chave "Publishable", sb_publishable_...>
+```
+
+Use apenas a chave **publishable**. A chave **secret** ignora o RLS e nunca deve ir para o frontend: tudo que começa com `VITE_` acaba no navegador.
+
+Inicie o app:
+
+```bash
 npm run dev
 ```
 
-O frontend estará disponível em `http://localhost:5173`.
+O frontend estará disponível em `http://localhost:5173`. Crie uma conta em "Criar conta": localmente, a confirmação de e-mail está desligada.
 
-## Endpoints da API
+### Scripts do frontend
 
-| Método | Rota       | Descrição                   |
-|--------|------------|-----------------------------|
-| GET    | /books     | Lista todos os livros       |
-| GET    | /books/:id | Busca um livro por ID       |
-| POST   | /books     | Cadastra um novo livro      |
-| PUT    | /books/:id | Atualiza um livro existente |
-| DELETE | /books/:id | Remove um livro             |
+| Script | O que faz |
+|---|---|
+| `npm run dev` | Servidor de desenvolvimento |
+| `npm run build` | Checagem de tipos e build de produção |
+| `npm run lint` | ESLint |
+| `npm run gen:types` | Regera `src/types/database.types.ts` a partir do banco local, com a CLI da raiz (rodar após cada migration) |
 
 ## Banco de Dados
 
-A tabela `books` possui os seguintes campos:
+Todo o schema está em [supabase/migrations/](supabase/migrations/). Nada é criado pelo painel.
 
-| Campo      | Tipo         | Descrição                            |
-|------------|--------------|--------------------------------------|
-| id         | INT (PK)     | Identificador único, auto incremento |
-| title      | VARCHAR(255) | Título do livro (obrigatório)        |
-| system     | VARCHAR(100) | Sistema de RPG (obrigatório)         |
-| publisher  | VARCHAR(255) | Editora (opcional)                   |
-| author     | VARCHAR(255) | Autor (opcional)                     |
-| edition    | VARCHAR(50)  | Edição (obrigatório)                 |
-| status     | ENUM         | Quero, Tenho, Lendo, Lido            |
-| notes      | TEXT         | Observações (opcional)               |
-| created_at | TIMESTAMP    | Data de criação automática           |
+```
+books ──< book_authors >── authors
+```
 
-A tabela possui um índice UNIQUE em (title, system, edition) para evitar livros duplicados.
+Tabela `books`:
+
+| Campo      | Tipo        | Regra                                                         |
+|------------|-------------|---------------------------------------------------------------|
+| id         | bigint (PK) | Identidade gerada pelo banco                                  |
+| user_id    | uuid        | Dono do livro, preenchido com `auth.uid()`                    |
+| title      | text        | Obrigatório, 1 a 255 caracteres, sem espaço nas pontas        |
+| system     | text        | Obrigatório, 1 a 100 caracteres, sem espaço nas pontas        |
+| publisher  | text        | Opcional, até 255 caracteres                                  |
+| edition    | text        | Obrigatório, 1 a 50 caracteres, sem espaço nas pontas         |
+| status     | text        | Quero, Tenho, Lendo ou Lido (padrão: Quero)                   |
+| notes      | text        | Opcional, até 5000 caracteres                                 |
+| created_at | timestamptz | Preenchido pelo banco                                         |
+
+Tabela `authors` (cadastro de autores de cada usuário):
+
+| Campo      | Tipo        | Regra                                                         |
+|------------|-------------|---------------------------------------------------------------|
+| id         | bigint (PK) | Identidade gerada pelo banco                                  |
+| user_id    | uuid        | Dono do autor, preenchido com `auth.uid()`                    |
+| name       | text        | 1 a 255 caracteres, sem espaço nas pontas, único por usuário sem diferenciar maiúsculas |
+| created_at | timestamptz | Preenchido pelo banco                                         |
+
+Tabela `book_authors` (ligação entre livros e autores):
+
+| Campo     | Tipo     | Regra                                                          |
+|-----------|----------|----------------------------------------------------------------|
+| book_id   | bigint   | Livro; chave estrangeira composta `(book_id, user_id)`         |
+| author_id | bigint   | Autor; chave estrangeira composta `(author_id, user_id)`       |
+| user_id   | uuid     | Dono da ligação, preenchido com `auth.uid()`                   |
+| position  | smallint | Ordem do autor no livro, de 0 a 9 (no máximo 10 autores)       |
+
+- Um índice único em `(user_id, lower(title), lower(system), lower(edition))` impede livros duplicados por usuário.
+- As chaves estrangeiras compostas garantem no próprio banco que livro, autor e ligação têm o mesmo dono.
+- O usuário logado só tem GRANT de escrita nas colunas que a aplicação usa. Enviar `user_id` ou `created_at` é recusado com erro `42501`.
+- Políticas de RLS limitam cada usuário às próprias linhas nas três tabelas.
+- A função `save_book` (chamada com `supabase.rpc`) grava o livro e os autores numa única transação. Ela é `security invoker`: roda com as permissões de quem chama, então o GRANT e o RLS continuam valendo. Só usuários logados podem executá-la.
+
+### Testes de segurança
+
+Os testes automáticos de autorização usam pgTAP e rodam dentro do Postgres, numa transação com `rollback`:
+
+```bash
+npm run db:test
+```
+
+São 24 testes: controles positivos, tentativas de um usuário ler ou alterar dados de outro, dados inválidos e acesso sem login. O resultado dos ataques manuais, incluindo os feitos na camada da API, está em [docs/ATAQUES_FASE4.md](docs/ATAQUES_FASE4.md).
+
+Os scripts em `database/` são testes manuais das Fases 1 e 3b. Também rodam numa transação com `rollback`, então não deixam dados:
+
+```bash
+docker exec -i supabase_db_ec3-ra1-pjbl psql -U postgres -d postgres < database/teste_rls.sql
+docker exec -i supabase_db_ec3-ra1-pjbl psql -U postgres -d postgres < database/teste_harden.sql
+```
+
+O nome do container segue o `project_id` de `supabase/config.jsonc`.
 
 ## Autor
 

@@ -1,0 +1,116 @@
+.auth {
+    max-width: 400px;
+    margin: 0 auto;
+    padding: 32px 16px;
+}
+
+.auth h1 {
+    font-size: 24px;
+    color: #ffffff;
+    margin-bottom: 20px;
+}
+
+.auth fieldset {
+    border: none;
+    padding: 0;
+    margin: 0;
+}
+
+.auth-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 16px;
+}
+
+.auth-group label {
+    font-size: 14px;
+    color: #9a9a9a;
+    font-weight: 500;
+}
+
+.auth-group input {
+    padding: 10px 14px;
+    background: #1a1a1a;
+    border: 1px solid #2a2a2a;
+    border-radius: 8px;
+    color: #e0e0e0;
+    font-size: 14px;
+    font-family: inherit;
+    outline: none;
+    transition: border-color 0.2s;
+}
+
+.auth-group input:focus {
+    border-color: #555;
+}
+
+.auth-hint {
+    font-size: 12px;
+    color: #777;
+}
+
+.auth-error {
+    font-size: 12px;
+    color: #ef4444;
+}
+
+.auth-text {
+    color: #9a9a9a;
+    line-height: 1.6;
+    margin-bottom: 20px;
+}
+
+.auth-actions {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-top: 24px;
+}
+
+.auth-actions button {
+    padding: 12px 28px;
+    background: #e0e0e0;
+    color: #0f0f0f;
+    border: none;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+.auth-actions button:hover {
+    background: #ffffff;
+}
+
+.auth-actions button:disabled {
+    cursor: wait;
+}
+
+.auth-link {
+    color: #888;
+    font-size: 14px;
+    transition: color 0.2s;
+}
+
+.auth-link:hover {
+    color: #e0e0e0;
+}
+
+.btn-loading {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+@media (min-width: 768px) {
+    .auth {
+        padding: 48px 32px;
+    }
+
+    .auth h1 {
+        font-size: 32px;
+        margin-bottom: 24px;
+    }
+}
