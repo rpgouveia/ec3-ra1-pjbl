@@ -81,11 +81,11 @@ O texto livre em `books.author` vira um cadastro de autores por usuário, ligado
 
 Decisões: `save_book` atômica (substitui o corpo de `createBook` e `updateBook`), autocompletar com `<datalist>`, autores sem livros continuam no cadastro.
 
-- [ ] Migration `create_authors`: tabelas, constraints, GRANTs por coluna, RLS ligado, cópia de `books.author` e remoção da coluna
-- [ ] Migration `authors_policies` (eu escrevo, Claude revisa)
-- [ ] Migration `save_book_function` (Claude escreve, eu reviso)
-- [ ] Regerar os tipos, adaptar `api.ts`, criar `AuthorsInput` e ajustar `BookForm` e `BookDetails`
-- [ ] Testar no navegador e atualizar o README (tabela `books` e as novas tabelas)
+- [x] Migration `create_authors`: tabelas, constraints, GRANTs por coluna, RLS ligado, cópia de `books.author` e remoção da coluna
+- [x] Migration `authors_policies` (eu escrevo, Claude revisa)
+- [x] Migration `save_book_function` (Claude escreve, eu reviso)
+- [x] Regerar os tipos, adaptar `api.ts`, criar `AuthorsInput` e ajustar `BookForm` e `BookDetails`
+- [x] Testar no navegador e atualizar o README (tabela `books` e as novas tabelas)
 
 ## Fase 4: atacar o próprio app
 
