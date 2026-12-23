@@ -113,6 +113,7 @@ Com os usuários A e B, usando o token de B direto na API (Insomnia ou curl), se
 | B liga um livro seu a um autor de A | erro (`23503` pela chave composta, ou `42501` se a política checar o autor) |
 | B liga um livro de A a um autor seu | erro (`23503` ou `42501`, como acima) |
 | B apaga uma ligação de A | zero linhas afetadas |
+| B renomeia um autor de A | zero linhas |
 | B chama `save_book` com o id de um livro de A | erro `P0002` |
 | Sem login, chamar `save_book` | erro `42501` |
 
