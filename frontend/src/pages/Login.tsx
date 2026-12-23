@@ -108,6 +108,10 @@ export default function Login() {
                     <Link to="/signup" state={location.state} className="auth-link">Criar conta</Link>
                 </footer>
             </form>
+
+            <p className="auth-extra">
+                <Link to="/forgot-password" state={location.state} className="auth-link">Esqueci minha senha</Link>
+            </p>
         </main>
     );
 }

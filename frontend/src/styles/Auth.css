@@ -98,6 +98,10 @@
     color: #e0e0e0;
 }
 
+.auth-extra {
+    margin-top: 20px;
+}
+
 .btn-loading {
     display: flex;
     align-items: center;
