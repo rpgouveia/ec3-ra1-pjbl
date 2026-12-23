@@ -50,6 +50,7 @@ EC3-RA1-PJBL/
 │   ├── teste_harden.sql        # testes de GRANT por coluna e checks
 │   └── teste_rls.sql           # teste manual das políticas de RLS
 ├── docs/
+│   ├── ATAQUES_FASE4.md        # resultado dos ataques de autorização
 │   ├── MIGRACAO_SUPABASE.md    # plano e andamento da migração
 │   ├── REVISAO_FASE1.md        # revisão de GRANT, RLS, USING e WITH CHECK
 │   ├── REVISAO_FASE2.md        # revisão de sessão, JWT e auth.uid()
@@ -73,7 +74,8 @@ EC3-RA1-PJBL/
 │   └── supabase-start.sh       # sobe a stack com as portas presas a 127.0.0.1
 ├── supabase/
 │   ├── config.jsonc            # configuração da stack local
-│   └── migrations/             # todo o schema, GRANTs e políticas
+│   ├── migrations/             # todo o schema, GRANTs e políticas
+│   └── tests/                  # testes pgTAP de autorização
 ├── package.json                # scripts do Supabase e CLI em versão fixa
 └── README.md
 ```
@@ -111,6 +113,7 @@ O `npm run db:status` mostra os endereços e as chaves locais. O Studio fica em 
 | `npm run db:reset` | Apaga o banco local e aplica todas as migrations do zero |
 | `npm run db:migrate` | Aplica só as migrations pendentes, sem apagar dados |
 | `npm run db:new -- <nome>` | Cria uma migration vazia em `supabase/migrations/` |
+| `npm run db:test` | Roda os testes pgTAP de autorização em `supabase/tests/` |
 
 ### 2. Frontend
 
@@ -194,7 +197,15 @@ Tabela `book_authors` (ligação entre livros e autores):
 
 ### Testes de segurança
 
-Os scripts em `database/` rodam no banco local dentro de uma transação com `rollback`, então não deixam dados:
+Os testes automáticos de autorização usam pgTAP e rodam dentro do Postgres, numa transação com `rollback`:
+
+```bash
+npm run db:test
+```
+
+São 24 testes: controles positivos, tentativas de um usuário ler ou alterar dados de outro, dados inválidos e acesso sem login. O resultado dos ataques manuais, incluindo os feitos na camada da API, está em [docs/ATAQUES_FASE4.md](docs/ATAQUES_FASE4.md).
+
+Os scripts em `database/` são testes manuais das Fases 1 e 3b. Também rodam numa transação com `rollback`, então não deixam dados:
 
 ```bash
 docker exec -i supabase_db_ec3-ra1-pjbl psql -U postgres -d postgres < database/teste_rls.sql

@@ -119,9 +119,11 @@ Com os usuários A e B, usando o token de B direto na API (Insomnia ou curl), se
 
 (*) Desde a migration `harden_books`, `authenticated` só tem GRANT de insert e update nas colunas do formulário. Por isso esses dois testes são barrados pelo GRANT, antes de o RLS ser consultado: qualquer envio de `user_id` dá `42501`, até com o próprio id. O `with check` das políticas de insert e update continua lá como segunda camada. Para exercitá-lo, é preciso devolver o GRANT da coluna dentro de uma transação com rollback.
 
-- [ ] Fazer os ataques à mão
-- [ ] Trocar uma política por `using (true)`, repetir, ver o vazamento e desfazer
-- [ ] Transformar os ataques em testes automáticos com `npx supabase test db`
+- [x] Fazer os ataques à mão
+- [x] Trocar uma política por `using (true)`, repetir, ver o vazamento e desfazer
+- [x] Transformar os ataques em testes automáticos com `npx supabase test db`
+
+Resultados dos ataques, do `using (true)` e dos testes pgTAP em [ATAQUES_FASE4.md](ATAQUES_FASE4.md). Testes automáticos: `npm run db:test`.
 
 ## Fase 5: publicar
 

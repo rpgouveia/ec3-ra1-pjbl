@@ -58,6 +58,7 @@ Mesmo a opção se chamando `host_binding_ipv4`, as portas também deixaram de e
 
 - **Um `start` sem a flag volta a expor tudo.** Testado: depois de um `stop`, um `start` sem `--network-id` publicou de novo em `0.0.0.0` e `[::]`, com a porta aberta pelo IP da rede. Por isso o projeto usa um script (ver abaixo), e não o comando direto.
 - **O `db reset` mantém a rede.** Testado: um `db reset` sem a flag recriou o banco e os containers continuaram na `local-network`, com as portas em `127.0.0.1`.
+- **O `supabase test db` precisa da flag.** Ele roda o `pg_prove` num container auxiliar e, sem `--network-id local-network`, procura a rede padrão do projeto e falha com "network not found". O script `npm run db:test` já passa a flag.
 - **Como verificar a qualquer momento:** `ss -ltn | grep 5432` deve mostrar só `127.0.0.1:543xx`. O teste mais forte é tentar conectar pelo IP da máquina na rede, ou de outro aparelho.
 
 **No projeto: `npm run db:start`.** O script [`scripts/supabase-start.sh`](../scripts/supabase-start.sh) transforma o jeito seguro no jeito padrão:
