@@ -36,11 +36,11 @@ O Vite fica. Trocar para Next.js agora misturaria duas migrações.
 
 Conceitos: migrations, GRANT, RLS, `USING` e `WITH CHECK`.
 
-- [ ] `git checkout -b supabase`
-- [ ] Na raiz: `npx supabase init` (cria `supabase/config.jsonc`) e `npx supabase start` (precisa do Docker rodando)
-- [ ] `npx supabase migration new create_books` e colar o conteúdo de `create_books.sql`
-- [ ] `npx supabase db reset` (apaga e recria o banco local; na CLI 3.x o alvo local já é o padrão e `--local` sai na v4)
-- [ ] Abrir o Studio local (endereço em `npx supabase status`) e conferir a tabela e as 4 políticas
+- [x] `git checkout -b supabase`
+- [x] Na raiz: `npx supabase init` (cria `supabase/config.jsonc`) e `npx supabase start` (precisa do Docker rodando)
+- [x] `npx supabase migration new create_books` e colar o conteúdo de `create_books.sql`
+- [x] `npx supabase db reset` (apaga e recria o banco local; na CLI 3.x o alvo local já é o padrão e `--local` sai na v4)
+- [x] Abrir o Studio local (endereço em `npx supabase status`) e conferir a tabela e as 4 políticas
 
 Pronto quando eu souber responder:
 1. Qual a diferença entre GRANT e RLS?
@@ -51,22 +51,22 @@ Pronto quando eu souber responder:
 
 Conceitos: Supabase Auth, sessão, JWT, `auth.uid()`.
 
-- [ ] Instalar `@supabase/supabase-js` em `frontend/`
-- [ ] Criar `src/services/supabase.ts` com `VITE_SUPABASE_URL` e `VITE_SUPABASE_PUBLISHABLE_KEY`
-- [ ] Criar `frontend/.env.example` sem valores reais
-- [ ] Telas de cadastro e login, botão de sair no `Header`
-- [ ] Rotas `/books*` só para quem tem sessão (isso é conforto de uso, não segurança)
+- [x] Instalar `@supabase/supabase-js` em `frontend/`
+- [x] Criar `src/services/supabase.ts` com `VITE_SUPABASE_URL` e `VITE_SUPABASE_PUBLISHABLE_KEY`
+- [x] Criar `frontend/.env.example` sem valores reais
+- [x] Telas de cadastro e login, botão de sair no `Header`
+- [x] Rotas `/books*` só para quem tem sessão (isso é conforto de uso, não segurança)
 
 ## Fase 3: trocar a API
 
 Conceitos: supabase-js, tratamento de erro, tipos gerados.
 
-- [ ] Reescrever `services/api.ts` com supabase-js, mantendo os nomes das funções
-- [ ] Gerar os tipos do banco com `npx supabase gen types`
-- [ ] Tratar `23505` (duplicado) em `BookForm.tsx`, no lugar do status 409
-- [ ] Update e delete: usar `.select()` para saber se alguma linha mudou. Quando o RLS bloqueia, o Supabase não devolve erro, devolve zero linhas
-- [ ] Não enviar `id`, `user_id` nem `created_at` pelo formulário
-- [ ] Remover o axios e a pasta `backend/`
+- [x] Reescrever `services/api.ts` com supabase-js, mantendo os nomes das funções
+- [x] Gerar os tipos do banco com `npx supabase gen types`
+- [x] Tratar `23505` (duplicado) em `BookForm.tsx`, no lugar do status 409
+- [x] Update e delete: usar `.select()` para saber se alguma linha mudou. Quando o RLS bloqueia, o Supabase não devolve erro, devolve zero linhas
+- [x] Não enviar `id`, `user_id` nem `created_at` pelo formulário
+- [x] Remover o axios e a pasta `backend/`
 
 ## Fase 4: atacar o próprio app
 
@@ -107,7 +107,7 @@ Conceitos: ambientes, segredos, deploy de preview.
 - [ ] Rodar `npm audit` e atualizar as dependências
 - [ ] Rodar o Security Advisor e o checklist: https://supabase.com/docs/guides/security/production-checklist
 - [ ] Procurar chaves no bundle publicado e no histórico do Git
-- [ ] Atualizar o README
+- [ ] Atualizar o README (a base para Supabase já foi feita ao fim da Fase 3; falta a URL publicada e as instruções de deploy)
 
 ## Fase 6 (opcional): Next.js
 
