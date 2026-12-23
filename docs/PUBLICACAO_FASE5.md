@@ -132,6 +132,8 @@ Fluxo: `/forgot-password` pede o e-mail e chama `resetPasswordForEmail`, com ret
 | `redirectTo` para um domínio não autorizado | ignorado: o link volta para o Site URL (sem redirecionamento aberto) |
 | Sessão comum, sem link, trocando a senha sem a atual | recusada (`current_password_required`): um token roubado não basta |
 
+**Testado em produção** (https://rpg-shelf.vercel.app), com um e-mail real, depois de ajustar a regra de senha no painel remoto: a regra de 10 caracteres com letras e números aparece no cadastro, e o fluxo completo funciona (pedido do link, e-mail recebido, "Criar nova senha", login com a senha nova). O site publicado responde em `/forgot-password` e `/reset-password`, e o bundle continua sem nenhuma chave secreta.
+
 O e-mail padrão do Supabase chega em inglês ("Reset your password"). O texto pode ser traduzido em Authentication → Email Templates.
 
 ## 6. Pendências
