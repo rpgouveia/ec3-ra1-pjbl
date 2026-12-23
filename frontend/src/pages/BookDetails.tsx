@@ -75,7 +75,7 @@ export default function BookDetails() {
 
                         <div className="bookdetails-field">
                             <dt className="field-label">Editora</dt>
-                            <dd className="field-value">{book.publisher}</dd>
+                            <dd className="field-value">{book.publisher || "—"}</dd>
                         </div>
 
                         <div className="bookdetails-field">
